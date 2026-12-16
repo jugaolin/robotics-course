@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 课 · 世界模型:在脑子里先跑一遍</title>
+<meta name="description" content="世界模型:用数据学出来的动力学。它当训练场、当预测器、当评估器;以及三条硬边界:误差累积、接触不准、没有守恒律。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 9 课 · 预测</p>
+    <h1>在脑子里先跑一遍</h1>
+    <p class="lede">第 3 课那条 <code>M(q)q̈ + C(q)q̇ + g = τ</code> 是人类手写的「世界模型」:它回答「出这个力,下一刻会变成什么样」。这一课讲它的学习版——不手推方程,用大量数据训一个网络来回答同一个问题,让机器人能在想象里试错,再决定动不动手。</p>
+    <div class="meta">
+      <span>前置:第 3、6 课</span><span>深度:进阶</span><span>KEYWORDS&nbsp;&nbsp;世界模型 · 隐空间动力学 · rollout · Dreamer</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+      <div class="step here"><span class="n">09–10</span>预测 / 拼装</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先回答「它是不是要取代控制器」</span>
+    <p><strong>不是。</strong>底层关节 PD、力矩限幅、摩擦锥约束照样保留。世界模型只负责「想」——在脑子里快进、试错、挑一个动作;<strong>「保证」仍然由解析的控制器和硬限幅负责</strong>。这一课讲清它想什么,以及它保证不了什么。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>它到底是什么:第 3 课方程的学习版</h2>
+    <p>忘掉宣传词,回到一个朴素的问题:<strong>「我现在这样,做出这个动作,下一刻会变成什么样?」</strong>能回答这个问题的东西,就叫世界模型。回答的方式有三种:</p>
+    <ul>
+      <li><strong>手写动力学(第 3 课):</strong>人推方程,逐项建质量矩阵、科氏力、摩擦。可解释、有守恒律,但软物体、布料、复杂接触写不出来。</li>
+      <li><strong>物理引擎(第 6 课):</strong>把方程交给仿真器数值求解。能算接触和碰撞,但纹理、形变、真实噪声仍然失真——Sim2Real 的差距就住在这里。</li>
+      <li><strong>学习的世界模型(本课):</strong>用大量视频、状态、动作数据训一个网络:输入「当前画面/状态 + 动作」,输出「下一刻的画面和状态」。不推方程,把映射直接学出来。</li>
+    </ul>
+    <p>它和第 3 课的关系可以一句话说穿:<span class="u">那条方程是人类手写的世界模型,这一课是把同一件事交给数据</span>。学出来的模型通常在隐空间里工作——先把高维观测压成一小串数字,再在那串数字上预测,这叫隐空间动力学;让它往前推很多步、看「想象中的未来」,叫 rollout。</p>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="三种世界模型对比:手写动力学、物理引擎、学习模型">
+        <rect x="20" y="30" width="150" height="200" rx="10" class="s-fillsurface" stroke="var(--hair)"/>
+        <rect x="185" y="30" width="150" height="200" rx="10" class="s-fillsurface" stroke="var(--hair)"/>
+        <rect x="350" y="30" width="150" height="200" rx="10" class="s-fillsurface" stroke="var(--hair)"/>
+        <text x="34" y="56" class="t mono acc">手写动力学</text>
+        <text x="199" y="56" class="t mono acc">物理引擎</text>
+        <text x="364" y="56" class="t mono teal">学习的世界模型</text>
+        <text x="34" y="88" class="t" style="font-size:12px">人推方程</text>
+        <text x="34" y="110" class="t mut" style="font-size:11.5px">M q̈ + C q̇ + g = τ</text>
+        <text x="34" y="140" class="t mut" style="font-size:11.5px">可解释、有守恒律</text>
+        <text x="34" y="162" class="t mut" style="font-size:11.5px">软物体、复杂接触</text>
+        <text x="34" y="182" class="t mut" style="font-size:11.5px">写不出来</text>
+        <text x="34" y="212" class="t acc" style="font-size:11.5px">第 3 课</text>
+        <text x="199" y="88" class="t" style="font-size:12px">数值求解方程</text>
+        <text x="199" y="110" class="t mut" style="font-size:11.5px">接触、碰撞算得出</text>
+        <text x="199" y="140" class="t mut" style="font-size:11.5px">纹理、形变、噪声</text>
+        <text x="199" y="162" class="t mut" style="font-size:11.5px">仍然失真</text>
+        <text x="199" y="212" class="t acc" style="font-size:11.5px">第 6 课</text>
+        <text x="364" y="88" class="t" style="font-size:12px">数据里学映射</text>
+        <text x="364" y="110" class="t mut" style="font-size:11.5px">(画面, 状态, 动作)</text>
+        <text x="364" y="130" class="t mut" style="font-size:11.5px">→ 下一刻画面/状态</text>
+        <text x="364" y="162" class="t mut" style="font-size:11.5px">能吃视觉、软接触</text>
+        <text x="364" y="182" class="t mut" style="font-size:11.5px">见过的才靠谱</text>
+        <text x="364" y="212" class="t teal" style="font-size:11.5px">本课</text>
+        <text x="20" y="266" class="t mut" style="font-size:12px">同一个问题,三种答法:越往下越能吃复杂世界,越往下越没有保证</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;三种「世界模型」回答的是同一个问题——<b>做出这个动作,下一刻会怎样</b>。差别只在答案的来源:人推的方程、仿真器的数值解、还是数据里学出来的映射。实践里它们是<b>叠加使用</b>的,不是三选一。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>它在机器人里干三件事</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>岗位</th><th>它做什么</th><th>替掉了谁 / 风险</th></tr></thead>
+        <tbody>
+          <tr><td><strong>当训练场</strong></td><td>生成带视觉的经验,供策略大规模训练:软物体、布料、真实纹理这些仿真器算不好的,它能「想象」出来</td><td>补充或替代物理引擎;风险是它只在见过的分布里合理,没见过的接触会一本正经地编造</td></tr>
+          <tr><td><strong>当预测器</strong></td><td>塞进 MPC:把第 4 课里那个解析的 f(s,u) 换成学出来的隐空间动力学,在「想象」里 rollout 几步再挑动作</td><td>替掉人工建模与逐点求导;Dreamer、TD-MPC2 这一族做的是这件事</td></tr>
+          <tr><td><strong>当表征与评估器</strong></td><td>给 VLA(第 8 课)加「预测未来帧」的辅助目标,让视觉表征更懂物理;或先在模型里试跑一遍,再决定上不上真机</td><td>与策略搭档而非替代;试跑准不准,完全取决于它见过多少同类场景</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>和前面课程串成一条线:<strong>第 3 课是手写的世界模型,第 6 课的物理引擎是世界模型,第 7 课的状态估计决定它的起点准不准</strong>(起点错了,预测再准也会发散),<strong>第 8 课的 VLA 是和它搭档的策略</strong>。这一课的位置不在某一层,而是贯穿「想」的那一侧。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>三条硬边界:记住就不会被宣传带跑</h2>
+    <ul>
+      <li><strong>误差会累积。</strong>自回归地往前预测,一百步之后画面早就飘到别处了。所以现在多数做法只让它看几步到几十步,或者用 teacher forcing 之类手段压住——代价是模型没见过「自己犯错以后」的世界。</li>
+      <li><strong>接触和力学不准。</strong>摩擦、碰撞、形变恰好是足式和操作最需要的东西,也恰好是像素级预测最不擅长的。<span class="u">这就是为什么四足、人形最后那层力矩控制还是解析的。</span></li>
+      <li><strong>没有守恒律保证。</strong>物理引擎至少遵守能量、动量;学出来的模型会编。安全相关的限幅、急停、摩擦锥约束,永远放在它外面。</li>
+    </ul>
+    <div class="hook teal">
+      <span class="k">一条经验</span>
+      <p>判断一个世界模型演示好不好,别看它预测的画面多漂亮,<strong>看它敢不敢让你在它想象的轨迹上叠加扰动</strong>。误差累积和接触失真,一扰动就现形。</p>
+    </div>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>世界模型就是第 3 课那条动力学方程的学习版:回答「做出这个动作,下一刻会怎样」,只是答案从数据里来。</li>
+      <li>它干三件事:当训练场(补仿真)、当预测器(塞进 MPC)、当评估器(给 VLA 兜底);它只负责「想」,不负责「保证」。</li>
+      <li>三条硬边界:误差会累积、接触与力学不准、没有守恒律;所以底层 PD、限幅和急停永远在它外面。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="9">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题(用你自己的脑子)</span>
+    <p>看一段 3 秒的抛球视频,在球离手那一刻<strong>按暂停,闭眼「快进」它接下来两秒的轨迹</strong>——你脑子里跑的就是一个世界模型,抛物线你很有把握。换成「一只猫从桌上跳下」再试:前两帧你还有把握,之后越来越虚,这正好是<strong>误差累积</strong>。最后想「一摞书被推倒」:你的预测会在接触的那一帧开始编——这正是<strong>接触和力学不准</strong>。三个体会,就是这一课的三条边界。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课</div>
+      <div class="ti">第 10 课 · ROS 2:把一堆程序拼成一台机器</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">你已经有了「想」的全部部件:模型、控制、学习、感知、预测。最后一课解决<strong>接线</strong>问题——一台机器人上几十个程序怎么互相说话、怎么共用一套时间和坐标。它是工具课,放最后学反而最顺:前九课你已经知道每个数据是什么意思。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 9 课 / 共 10 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="../index.html">回首页</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

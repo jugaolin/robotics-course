@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 课 · ROS 2:把一堆程序拼成一台机器</title>
+<meta name="description" content="ROS 2:节点与话题、服务与动作、tf2、rviz、rosbag。它是接线层不是操作系统,也不提供算法;ROS 1 已停止维护,学 ROS 2。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 10 课 · 工具链</p>
+    <h1>让一堆程序互相说话</h1>
+    <p class="lede">ROS 不是操作系统,是机器人界的<strong>中层软件</strong>:把一台机器的程序拆成很多小块,让它们互相通信,并统一管理时间和坐标。它不教你控制与学习——它教你把第 1–9 课的东西接成一台真的会动的机器。</p>
+    <div class="meta">
+      <span>前置:无(工具课,随时可读)</span><span>深度:入门</span><span>KEYWORDS&nbsp;&nbsp;节点 · 话题 · tf2 · rviz · rosbag</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+      <div class="step here"><span class="n">09–10</span>预测 / 拼装</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">为什么非要有它</span>
+    <p>一台机器人做的事天生是<strong>并发、分散</strong>的:摄像头不停出图,IMU 不停出数,规划在算下一步,电机在等指令。都写在一个程序里,一环卡住整台机器就死。ROS 把这堆事拆成小块、接起来、各自能挂能拔——<strong>它解决的是「接线」,不是「算法」</strong>。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>三样东西:通信、工具、生态</h2>
+    <p><strong>一是通信。</strong>每个小块叫一个<strong>节点(node)</strong>,节点之间靠四种口气打交道:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>方式</th><th>像什么</th><th>用在哪</th></tr></thead>
+        <tbody>
+          <tr><td>话题 topic</td><td>广播:发出去就走,谁爱听谁订阅</td><td>传感器数据、状态量——绝大多数数据走这里</td></tr>
+          <tr><td>服务 service</td><td>问一句答一句</td><td>开关某个功能、算一次 IK</td></tr>
+          <tr><td>动作 action</td><td>下任务,中间不断报进度,还能取消</td><td>「导航到那个点」「抓起杯子」这类长任务</td></tr>
+          <tr><td>参数 parameter</td><td>节点身上的可调旋钮</td><td>增益、限幅、话题名,不改代码就能调</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="节点与话题:相机节点把图像发上话题,估计节点订阅后把位姿发上另一个话题,rviz 和 rosbag 旁听一切">
+        <rect x="20" y="40" width="110" height="52" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="34" y="62" class="t" style="font-size:12.5px">相机节点</text>
+        <text x="34" y="80" class="t mut" style="font-size:11px">发布 图像</text>
+        <rect x="20" y="130" width="110" height="52" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="34" y="152" class="t" style="font-size:12.5px">估计节点</text>
+        <text x="34" y="170" class="t mut" style="font-size:11px">订阅后发布 位姿</text>
+        <rect x="20" y="220" width="110" height="52" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="34" y="242" class="t" style="font-size:12.5px">控制节点</text>
+        <text x="34" y="260" class="t mut" style="font-size:11px">订阅后出 力矩</text>
+        <circle cx="240" cy="66" r="26" class="s-fillsoft" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="222" y="70" class="t acc" style="font-size:11.5px">话题A</text>
+        <circle cx="240" cy="156" r="26" class="s-fillsoft" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="222" y="160" class="t acc" style="font-size:11.5px">话题B</text>
+        <circle cx="240" cy="246" r="26" class="s-fillsoft" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="222" y="250" class="t acc" style="font-size:11.5px">话题C</text>
+        <line x1="130" y1="66" x2="210" y2="66" class="s-acc" stroke-width="2"/>
+        <line x1="130" y1="156" x2="210" y2="156" class="s-acc" stroke-width="2"/>
+        <line x1="130" y1="246" x2="210" y2="246" class="s-acc" stroke-width="2"/>
+        <line x1="266" y1="66" x2="322" y2="140" class="s-acc" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <line x1="266" y1="156" x2="322" y2="150" class="s-acc" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <line x1="266" y1="246" x2="322" y2="162" class="s-acc" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <rect x="330" y="110" width="170" height="80" rx="10" class="s-filltsoft" stroke="var(--teal)" stroke-width="1.5"/>
+        <text x="346" y="140" class="t teal" style="font-size:12.5px">rviz 看 · rosbag 录</text>
+        <text x="346" y="162" class="t mut" style="font-size:11px">任何节点都能旁听任何话题</text>
+        <text x="20" y="296" class="t mut" style="font-size:12px">发的人不知道有几个听众:解耦、随时可拔插——这就是「接线层」的意思</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;节点把数据发上<b>话题</b>,谁需要谁订阅;发的人不知道有几个听众。于是 rviz 能旁听一切来画图,rosbag 能旁听一切来录像——调试神器都是「订阅者」,不用改任何节点的代码。</figcaption>
+    </figure>
+
+    <p><strong>二是工具。</strong>这才是 ROS 真正省时间的地方:</p>
+    <ul>
+      <li><strong>tf2:</strong>统一管理「相机在哪、机身在哪个坐标系」的链式坐标变换。<span class="u">第 1 课那套变换,落地成代码基本就是在写 TF 树。</span></li>
+      <li><strong>rviz:</strong>把点云、轨迹、坐标轴、机器人模型叠在一个三维视图里实时看。</li>
+      <li><strong>rosbag / ros2 bag:</strong>把全部数据录下来,回去反复重放调参——真机跑一遍,桌上重放一百遍。</li>
+      <li><strong>rqt_graph:</strong>一秒钟画出谁在跟谁说话,接线错了当场看见。</li>
+    </ul>
+    <p><strong>三是生态。</strong>导航(Nav2)、SLAM(cartographer)、机械臂运动规划(MoveIt)、仿真(Gazebo)这些活,别人已经做成了包,直接拿来用;硬件厂商也大多提供 ROS 驱动,接上就出数据。第 6 课清单里的 <code>ros-navigation/navigation2</code>、<code>cartographer-project/cartographer</code> 就长在这套生态上。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>版本与现状:学 ROS 2,别学 ROS 1</h2>
+    <ul>
+      <li><strong>ROS 1 已停止维护。</strong>新项目一律 ROS 2;看到老教程里的 <code>roslaunch</code>、<code>roscore</code>,翻译成 ROS 2 的对应物再动手。</li>
+      <li><strong>发行版跟 Ubuntu 绑定。</strong>常见组合:Ubuntu 22.04 + Humble(长期支持,资料最多),Ubuntu 24.04 + Jazzy(更新)。装错组合是新手最常见的第一堵墙。</li>
+      <li><strong>底层通信是 DDS。</strong>天生支持多机(一台机器人里的几个电脑、或几台机器人组队),实时性也更好;代价是配置比 ROS 1 啰嗦一点。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>它在课程里的位置:接线层,不是算法</h2>
+    <p>把十课对回 ROS,每个部件都有插座:<strong>第 1 课</strong>的坐标变换就是 tf2;<strong>第 2、4 课</strong>的运动学和控制各跑成一个节点,靠话题收状态、发指令;<strong>第 7 课</strong>的估计节点订阅传感器话题、发布位姿话题;<strong>第 8、9 课</strong>的策略和世界模型跑成节点,收观测、出动作。</p>
+    <p>但有一层<strong>故意不走 ROS</strong>:第 5 课那种上千赫兹的力矩环。它太紧、延迟预算太小,实践里常绕开 ROS 直接和电机通信,<strong>ROS 只管上层</strong>。这也是「ROS 是接线层不是操作系统」的具体含义——命根子那几根线,还是自己接。</p>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>ROS 不是操作系统,是「接线层」:节点 + 话题把并发的小程序拼起来,服务管问答,动作管长任务,参数管旋钮。</li>
+      <li>最值钱的是工具:tf2 就是第 1 课的变换落地,rosbag 让真机跑一遍、桌上重放一百遍,rviz 把一切画出来。</li>
+      <li>学 ROS 2 不学 ROS 1(已停止维护);高频力矩环不走 ROS——它管上层,不管命根子。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="10">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题(装上就能做)</span>
+    <p>Ubuntu 装好 ROS 2 后,开两个终端:一个跑 <code>ros2 run demo_nodes_cpp talker</code>,另一个跑 <code>ros2 run demo_nodes_cpp listener</code>,<strong>看到消息往外刷,你就懂了「节点 + 话题」</strong>。然后按第 1 课把 <code>base_link</code>、<code>camera_link</code> 用 tf2 连起来,在 rviz 里看见坐标轴——第 1 课的数学就这样变成了会转的图。最后 <code>ros2 bag record</code> 录一分钟,再 <code>ros2 bag play</code> 重放,体会「真机跑一遍,桌上重放一百遍」。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">课程收尾</div>
+      <div class="ti">回到第 1 课,把十块连成一条线</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">到这里你已经走完一整圈:<strong>用变换把话说清 → 用运动学决定怎么动 → 用动力学知道要多大劲 → 用控制真的做到 → 用整机协调不摔 → 用学习应对写不出的情况 → 用感知知道自己在哪 → 用操作改变世界 → 用世界模型先想一遍 → 用 ROS 把它们全接起来。</strong>回去重读 <a href="../framework.html">全景框架</a>,现在那张图你每一层都能说出「输入、输出、坑在哪」。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 10 课 / 共 10 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="../index.html">回首页</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

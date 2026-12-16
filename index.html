@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>星星人 · 讲机器人</title>
-<meta name="description" content="一套从零基础的机器人课程:坐标与位姿、运动学、动力学、控制、足式、强化学习与 Sim2Real、感知、操作与 VLA,配可拖动的网页实验台。">
+<meta name="description" content="一套从零基础的机器人课程:坐标与位姿、运动学、动力学、控制、足式、强化学习与 Sim2Real、感知、操作与 VLA、世界模型、ROS 2,配可拖动的网页实验台。">
 <meta name="theme-color" content="#F5F1E8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,16 +40,16 @@
 
 <div class="wrap">
   <header class="hero">
-    <p class="eyebrow">机器人基础 · 8 课 · 3 个实验台</p>
+    <p class="eyebrow">机器人基础 · 10 课 · 3 个实验台</p>
     <h1>星星人 · 讲机器人</h1>
-    <p class="lede">一台机器人要做的事只有三件:<strong>知道自己在哪</strong>、<strong>决定往哪走</strong>、<strong>让身体真的按那个意思动起来还不摔</strong>。这套课程把这三件事拆成八块,从「坐标为什么不能随便换」讲到「大模型怎么直接输出关节指令」。</p>
+    <p class="lede">一台机器人要做的事只有三件:<strong>知道自己在哪</strong>、<strong>决定往哪走</strong>、<strong>让身体真的按那个意思动起来还不摔</strong>。这套课程把这三件事拆成十块,从「坐标为什么不能随便换」讲到「大模型怎么直接输出关节指令」和「世界模型怎么先在脑子里跑一遍」。</p>
     <div class="meta">
       <span>零基础可读</span><span>原创插图</span><span>可拖动实验台</span><span>无需安装环境</span>
     </div>
     <div class="prog">
       <span>我的进度</span>
       <span class="bar"><i data-prog-bar></i></span>
-      <span data-prog-text>0 / 8</span>
+      <span data-prog-text>0 / 10</span>
     </div>
   </header>
 
@@ -117,13 +117,13 @@
     <a class="entry" href="lessons/index.html?path=zero">
       <span class="tag">零基础 / 只对这个行业好奇</span>
       <h2>按顺序读完,不求一次全懂</h2>
-      <p class="desc">8 课按 1→8 顺着读,每课末尾都有「你现在能说的三句话」和一道动手验证题。数学推导可以跳,结论和插图不要跳。读完你能听懂行业里 90% 的技术讨论,并知道每个词该去哪查。</p>
-      <p class="meta"><span>顺序 1→8</span><span>跳过公式,记住结论</span><span>3 个实验台都玩一遍</span></p>
+      <p class="desc">10 课按 1→10 顺着读,每课末尾都有「你现在能说的三句话」和一道动手验证题。数学推导可以跳,结论和插图不要跳。读完你能听懂行业里 90% 的技术讨论,并知道每个词该去哪查。</p>
+      <p class="meta"><span>顺序 1→10</span><span>跳过公式,记住结论</span><span>3 个实验台都玩一遍</span></p>
     </a>
   </section>
 
   <section>
-    <h2><span class="idx">04</span>八课目录</h2>
+    <h2><span class="idx">04</span>十课目录</h2>
     <div class="cards">
       <a class="card" href="lessons/lesson-01.html" data-prog-card="1"><span class="chk"></span>
         <span class="n">LESSON 01</span><span class="ti">坐标与位姿</span>
@@ -149,6 +149,12 @@
       <a class="card" href="lessons/lesson-08.html" data-prog-card="8"><span class="chk"></span>
         <span class="n">LESSON 08</span><span class="ti">操作与 VLA</span>
         <span class="de">抓取、阻抗与力控、示教与模仿学习、视觉语言动作模型</span></a>
+      <a class="card" href="lessons/lesson-09.html" data-prog-card="9"><span class="chk"></span>
+        <span class="n">LESSON 09</span><span class="ti">世界模型</span>
+        <span class="de">学出来的动力学:当训练场、当预测器、当评估器,以及三条硬边界</span></a>
+      <a class="card" href="lessons/lesson-10.html" data-prog-card="10"><span class="chk"></span>
+        <span class="n">LESSON 10</span><span class="ti">ROS 2 与工具链</span>
+        <span class="de">节点与话题、服务与动作、tf2、rviz、rosbag:把十课拼成一台机器</span></a>
     </div>
   </section>
 
@@ -188,7 +194,7 @@
   </section>
 
   <section>
-    <h2><span class="idx">07</span>十个词,先混个脸熟</h2>
+    <h2><span class="idx">07</span>十二个词,先混个脸熟</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>词</th><th>一句话</th></tr></thead>
@@ -203,13 +209,15 @@
           <tr><td>Sim2Real</td><td>仿真训练的策略搬到真机;差距靠参数随机化、观测对齐、执行器建模来压</td></tr>
           <tr><td>VLA</td><td>Vision-Language-Action:视觉 + 语言指令直接出动作,泛化靠预训练</td></tr>
           <tr><td>全身控制 WBC</td><td>把「保持平衡 + 跟踪手/脚目标 + 不超力矩」写成一个优化问题一起解</td></tr>
+          <tr><td>世界模型 World model</td><td>用数据学出来的「做出这个动作,下一刻会怎样」;只负责想,不负责保证</td></tr>
+          <tr><td>ROS 2</td><td>机器人的「接线层」:节点 + 话题通信,tf2 管坐标,rosbag 管回放;ROS 1 已停止维护</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
   <footer>
-    <p class="src">星星人 · 讲机器人　|　8 课 + 3 个实验台</p>
+    <p class="src">星星人 · 讲机器人　|　10 课 + 3 个实验台</p>
     <p>本页为个人学习讲义,内容按公开教材与论文的通行结论重新组织,插图原创重绘;仓库中出现的开源项目名称与链接仅作索引,不代表任何单位立场。&nbsp;<a href="lessons/">开始第 1 课 →</a></p>
   </footer>
 </div>

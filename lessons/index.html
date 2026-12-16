@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>课程目录 · 星星人讲机器人</title>
-<meta name="description" content="机器人课程八课目录,含完成状态与实验台入口。">
+<meta name="description" content="机器人课程十课目录,含完成状态与实验台入口。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -27,9 +27,9 @@
   <header class="hero">
     <p class="eyebrow">课程目录</p>
     <h1>从「这个点在哪」开始</h1>
-    <p class="lede">八课按依赖排好了。第 1 课不需要任何前置,但你得愿意接受「先花力气把话说清楚」这件事。</p>
-    <div class="meta"><span>1 → 8 顺序读</span><span>每课都有插图与验证题</span></div>
-    <div class="prog"><span>我的进度</span><span class="bar"><i data-prog-bar></i></span><span data-prog-text>0 / 8</span></div>
+    <p class="lede">十课按依赖排好了。第 1 课不需要任何前置,但你得愿意接受「先花力气把话说清楚」这件事。</p>
+    <div class="meta"><span>1 → 10 顺序读</span><span>每课都有插图与验证题</span></div>
+    <div class="prog"><span>我的进度</span><span class="bar"><i data-prog-bar></i></span><span data-prog-text>0 / 10</span></div>
   </header>
 
   <div id="pathNote" style="display:none" class="hook teal">
@@ -38,7 +38,7 @@
   </div>
 
   <section>
-    <h2><span class="idx">01</span>八课</h2>
+    <h2><span class="idx">01</span>十课</h2>
     <div class="cards">
       <a class="card" href="lesson-01.html" data-prog-card="1"><span class="chk"></span>
         <span class="n">LESSON 01</span><span class="ti">坐标与位姿</span>
@@ -64,6 +64,12 @@
       <a class="card" href="lesson-08.html" data-prog-card="8"><span class="chk"></span>
         <span class="n">LESSON 08</span><span class="ti">操作与 VLA</span>
         <span class="de">位置控制会捏碎杯子,阻抗控制才像手;VLA 是这条路上的新台阶,不是终点</span></a>
+      <a class="card" href="lesson-09.html" data-prog-card="9"><span class="chk"></span>
+        <span class="n">LESSON 09</span><span class="ti">世界模型</span>
+        <span class="de">第 3 课那条方程的学习版;它只负责「想」,误差累积、接触不准、没有守恒律是三条边界</span></a>
+      <a class="card" href="lesson-10.html" data-prog-card="10"><span class="chk"></span>
+        <span class="n">LESSON 10</span><span class="ti">ROS 2 与工具链</span>
+        <span class="de">接线层不是操作系统:tf2 是第 1 课的变换,rosbag 让真机跑一遍、桌上重放一百遍</span></a>
     </div>
   </section>
 
@@ -82,7 +88,7 @@
     sw:'你选了「会写代码」入口:建议 1 → 2 → 3 → 4,把数学补上后用实验台建立手感,再在 5 和 6 里挑一个方向。',
     ai:'你选了「做过 AI」入口:建议 6 → 3 → 4 → 5,回头补 1、2。顺序反了会训出「仿真会走、真机就跪」的策略。',
     hw:'你选了「电子 / 机械 / 控制」入口:建议 3 → 4 → 5,再用 1、2 对齐机器人领域的符号习惯。',
-    zero:'你选了「零基础」入口:按 1 → 8 顺序读,公式可以跳,结论和插图不要跳。'
+    zero:'你选了「零基础」入口:按 1 → 10 顺序读,公式可以跳,结论和插图不要跳。'
   };
   if (q && map[q]) {
     document.getElementById('pathText').textContent = map[q];

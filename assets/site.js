@@ -1,7 +1,7 @@
 /* site.js — 学习进度(localStorage)，无后端 */
 (function () {
   var KEY = 'robotics-course-progress';
-  var TOTAL = 8;
+  var TOTAL = 10;
 
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; }
