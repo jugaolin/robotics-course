@@ -1,0 +1,11 @@
+{
+  "name": "robotics-course",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星星人 · 讲机器人：从零基础到能上手一台足式/人形机器人的静态课程站点",
+  "scripts": {
+    "serve": "python3 -m http.server 8000"
+  },
+  "keywords": ["robotics", "course", "kinematics", "control", "reinforcement-learning"],
+  "license": "MIT"
+}

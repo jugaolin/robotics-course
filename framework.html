@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全景框架 · 星星人讲机器人</title>
+<meta name="description" content="机器人软件的完整分层:感知、状态估计、规划、控制、执行,以及模型控制与学习型控制两条主线的关系。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="lessons/">课程</a>
+    <a href="framework.html" class="active">全景框架</a>
+    <a href="syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">全景框架</p>
+    <h1>一台机器人,到底有几层</h1>
+    <p class="lede">不管它长得像机械臂、四足还是人形,软件永远可以切成一竖一横:竖的是「从感觉到出力」的闭环,横的是「模型」和「学习」两条并行的实现路线。</p>
+    <div class="meta"><span>竖:5 层闭环</span><span>横:2 条路线</span><span>每层都给出常见坑</span></div>
+  </header>
+
+  <div class="hook">
+    <span class="k">这页的用法</span>
+    <p>当你在任何一份文档、一个仓库、一次讨论里听到一个陌生的名词,<strong>先判断它属于哪一层</strong>。层一确定,它就自动带上了「输入是什么、输出是什么、误差从哪来」这三件事,理解成本立刻掉一半。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>竖:五层闭环</h2>
+
+    <div class="chainbox">
+      <div class="envband">任务:走过去 / 抓住它 / 别摔倒</div>
+      <div class="chain">
+        <div class="node"><span class="stage">L1 · 感知</span><div class="ch">把物理量变成数字</div>
+          <div class="sub">相机、激光雷达、IMU、关节编码器、力/触觉。输出带时间戳的原始数据。</div></div>
+        <span class="sep">→</span>
+        <div class="node"><span class="stage">L2 · 状态估计</span><div class="ch">猜出「我刚才是谁、在哪」</div>
+          <div class="sub">滤波、配准、标定、融合。输出位姿、速度、接触状态及其不确定性。</div></div>
+        <span class="sep">→</span>
+        <div class="node"><span class="stage">L3 · 规划</span><div class="ch">决定目标序列</div>
+          <div class="sub">路径、落脚点、抓取位姿、任务分解。输出一串带时间的参考量。</div></div>
+        <span class="sep">→</span>
+        <div class="node"><span class="stage">L4 · 控制</span><div class="ch">算出该出多大力</div>
+          <div class="sub">PID、LQR、MPC、WBC、策略网络。输出关节力矩或位置指令。</div></div>
+        <span class="sep">→</span>
+        <div class="node big"><span class="stage">L5 · 执行与物理</span><div class="ch">世界按物理回应</div>
+          <div class="sub">驱动器、减速器、传动间隙、摩擦与打滑。这里是全部误差的出生地。</div></div>
+      </div>
+    </div>
+
+    <p style="font-size:14px;color:var(--muted)">看图时注意两件事:<strong>① 箭头右侧是左侧的「目标」,不是「结果」</strong>,谁都不能保证自己被下层完美跟踪;<strong>② L2 的输出直接进 L4</strong>——控制器永远在用「估计出来的状态」工作,所以估计误差会被控制律放大或吸收,这就是「没装好编码器却怪控制器」的由来。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>每一层:学什么、坑在哪</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>层</th><th>入门必须掌握</th><th>最常见的坑</th><th>对应课</th></tr></thead>
+        <tbody>
+          <tr><td>L1 感知</td><td>每个传感器的频率、量程、噪声模型、坐标系</td><td>不看时间戳就融合;雷达和相机没做外参就对齐</td><td>第 7 课</td></tr>
+          <tr><td>L2 估计</td><td>卡尔曼滤波的直觉、协方差的意义、标定</td><td>把滤波当魔法调参数;以为位姿可以「无限精确」</td><td>第 7 课</td></tr>
+          <tr><td>L3 规划</td><td>搜索(A*)、采样(RRT)、轨迹优化</td><td>规划出来的轨迹动力学不可行,控制器硬追</td><td>第 5、8 课</td></tr>
+          <tr><td>L4 控制</td><td>PID、状态空间、LQR、MPC 的思路差异</td><td>只调增益不看带宽;忽略执行器的力矩/速度上限</td><td>第 4 课</td></tr>
+          <tr><td>L5 执行</td><td>电机模型、减速比、力矩常数、通信延迟</td><td>以为指令 = 实际;仿真里没建延迟与间隙</td><td>第 3、6 课</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="hook teal">
+      <span class="k">一条经验</span>
+      <p>真机上 80% 的「算法不work」,最后都追到 L5 或 L2:要么电机没跟上,要么状态估计飘了。<strong>先把日志和标定做扎实</strong>,再回头怀疑算法。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>横:两条实现路线</h2>
+    <p>同一个 L4 控制层,可以用两种完全不同的方式实现。它们不是对立关系,而是<strong>互补</strong>:模型路线给你可解释性和保证,学习路线给你高维、柔顺、难建模的场合。</p>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="模型控制与学习型控制的对比:同一条感知到执行的链路,两种实现">
+        <defs>
+          <marker id="ar" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" class="s-filla"/></marker>
+          <marker id="at" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" class="s-fillt"/></marker>
+        </defs>
+        <rect x="20" y="30" width="480" height="105" rx="10" class="s-fillsurface" stroke="var(--hair)"/>
+        <rect x="20" y="165" width="480" height="105" rx="10" class="s-fillsurface" stroke="var(--hair)"/>
+        <text x="34" y="52" class="t mono acc">路线 A · 基于模型</text>
+        <text x="34" y="187" class="t mono teal">路线 B · 基于学习</text>
+
+        <rect x="40" y="66" width="96" height="52" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="52" y="88" class="t" style="font-size:12.5px">状态 s</text><text x="52" y="106" class="t mut" style="font-size:11px">估计得来</text>
+        <rect x="170" y="66" width="120" height="52" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="182" y="88" class="t" style="font-size:12.5px">模型 f(s,u)</text><text x="182" y="106" class="t mut" style="font-size:11px">刚体动力学</text>
+        <rect x="324" y="66" width="130" height="52" rx="8" class="s-fillsoft" stroke="var(--accent)"/>
+        <text x="336" y="88" class="t acc" style="font-size:12.5px">优化 / MPC</text><text x="336" y="106" class="t mut" style="font-size:11px">约束下求解</text>
+        <line x1="136" y1="92" x2="164" y2="92" class="s-acc" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="290" y1="92" x2="318" y2="92" class="s-acc" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="454" y1="92" x2="486" y2="92" class="s-acc" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="458" y="80" class="t mono acc" style="font-size:11px">τ</text>
+
+        <rect x="40" y="200" width="96" height="52" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="52" y="222" class="t" style="font-size:12.5px">观测 o</text><text x="52" y="240" class="t mut" style="font-size:11px">含噪声</text>
+        <rect x="170" y="200" width="120" height="52" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="182" y="222" class="t" style="font-size:12.5px">策略 π(o)</text><text x="182" y="240" class="t mut" style="font-size:11px">神经网络</text>
+        <rect x="324" y="200" width="130" height="52" rx="8" class="s-filltsoft" stroke="var(--teal)"/>
+        <text x="336" y="222" class="t teal" style="font-size:12.5px">仿真中训练</text><text x="336" y="240" class="t mut" style="font-size:11px">PPO + 随机化</text>
+        <line x1="136" y1="226" x2="164" y2="226" class="s-teal" stroke-width="2" marker-end="url(#at)"/>
+        <line x1="290" y1="226" x2="318" y2="226" class="s-teal" stroke-width="2" marker-end="url(#at)"/>
+        <line x1="454" y1="226" x2="486" y2="226" class="s-teal" stroke-width="2" marker-end="url(#at)"/>
+        <text x="458" y="214" class="t mono teal" style="font-size:11px">τ</text>
+
+        <text x="40" y="280" class="t mut" style="font-size:11.5px">A:可解释、有保证,但依赖模型精度 　 B:能吃高维输入,但依赖仿真真实度</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;两条路线的<strong>输入输出完全一样</strong>(状态/观测进,关节力矩出),差别只在中间那块:一个显式写下物理并求解,一个把映射直接学出来。<b>实践里最常见的是混合</b>:用策略出高层目标,用 MPC/PD 出底层力矩。</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>路线 A 的强项</strong>:约束能写进去(力矩上限、摩擦锥、关节限位),出错能解释,换个负载还能用同一套代码。</li>
+      <li><strong>路线 B 的强项</strong>:视觉输入、不平地形、柔顺操作这类<strong>建模写不出来</strong>的问题;而且推理极快。</li>
+      <li><strong>B 的死穴</strong>:训练分布之外的行为无法保证;仿真里没建的东西(延迟、间隙、轮胎打滑),真机上会以「莫名其妙摔倒」的形式讨回来。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="idx">04</span>知识依赖:先学什么,为什么</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>你想学</th><th>必须先有</th><th>原因</th></tr></thead>
+        <tbody>
+          <tr><td>强化学习训步态(第 6 课)</td><td>动力学直觉(第 3 课)+ 控制概念(第 4 课)</td><td>否则分不清是奖励写错、观测缺失,还是根本没能力学</td></tr>
+          <tr><td>MPC / WBC(第 4、5 课)</td><td>运动学与雅可比(第 2 课)</td><td>约束都写在任务空间里,没有雅可比就写不出约束</td></tr>
+          <tr><td>SLAM(第 7 课)</td><td>变换与四元数(第 1 课)</td><td>整本书都是坐标系之间的乘法;符号错了,结果看着「差不多」但发散</td></tr>
+          <tr><td>VLA / 模仿学习(第 8 课)</td><td>运动学 + 基础控制</td><td>动作空间怎么定义、为什么末端抖,都要靠这两块诊断</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　全景框架</p>
+    <p>读完这页,建议直接进 <a href="lessons/lesson-01.html">第 1 课</a>;想先看每课要交付什么,看 <a href="syllabus.html">课程表</a>。</p>
+  </footer>
+</div>
+
+<script src="assets/anim-toggle.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

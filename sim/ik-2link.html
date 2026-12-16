@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验台 · 二连杆逆运动学</title>
+<meta name="description" content="拖动目标点,实时看两连杆机械臂的逆运动学解:两个解、可达域、奇异位形与雅可比行列式。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="../lessons/">课程</a>
+    <a href="../lessons/lesson-02.html">第 2 课</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">实验台 · 第 2 课</p>
+    <h1>二连杆逆运动学</h1>
+    <p class="lede">拖动图里的目标点,或者点「随机目标」。你会看到:同一个点有两组关节角,超出臂展时无解,两杆拉直时雅可比行列式趋近 0。</p>
+    <div class="meta"><span>手指可直接拖</span><span>无依赖</span><span>对应第 2 课</span></div>
+  </header>
+
+  <div class="demo">
+    <canvas id="cv" aria-label="两连杆机械臂与目标点"></canvas>
+    <div class="ctrl">
+      <label class="full">目标点横向 <b data-out="tx"></b><input id="tx" type="range" min="0.05" max="0.95" step="0.01" value="0.66"></label>
+      <label class="full">目标点纵向 <b data-out="ty"></b><input id="ty" type="range" min="0.08" max="0.92" step="0.01" value="0.34"></label>
+      <label>肘分支 <b data-out="branch"></b><input id="branch" type="range" min="0" max="1" step="1" value="0"></label>
+      <label>杆长比 l<sub>2</sub>/l<sub>1</sub> <b data-out="ratio"></b><input id="ratio" type="range" min="0.4" max="1.6" step="0.05" value="0.85"></label>
+    </div>
+    <div class="btn-row">
+      <button id="rand">随机目标</button>
+      <button id="out">拖到够不到</button>
+      <button id="straight">拖到完全伸直(奇异)</button>
+    </div>
+    <div class="readout" id="ro"></div>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>怎么玩</h2>
+    <ul>
+      <li><strong>把目标点拖到虚线圆外面</strong>:程序会标红并提示「够不到」,关节保持上一次的位置。<span style="color:var(--muted)">这就是逆运动学的无解。</span></li>
+      <li><strong>拨「肘分支」滑块</strong>:同一个目标点,手臂瞬间翻到另一种弯折方式。<span style="color:var(--muted)">这就是多解。</span></li>
+      <li><strong>把目标拖到圆边界上</strong>:两杆共线,<code>θ<sub>2</sub> → 0</code>,行列式 → 0。<span style="color:var(--muted)">这就是奇异,真机上表现为「甩肘」或「推不动」。</span></li>
+      <li><strong>改杆长比</strong>:看可达域(虚线圆)怎么变大变小,以及小杆时内圈会出现「够不到的空洞」。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>页面背后的两行公式</h2>
+    <div class="formula">cos θ<sub>2</sub> = (r<sup>2</sup> − l<sub>1</sub><sup>2</sup> − l<sub>2</sub><sup>2</sup>) / (2 l<sub>1</sub> l<sub>2</sub>)　→　θ<sub>2</sub> = ±acos(…)<br>θ<sub>1</sub> = atan2(y, x) − atan2(l<sub>2</sub> sin θ<sub>2</sub>, l<sub>1</sub> + l<sub>2</sub> cos θ<sub>2</sub>)</div>
+    <p>看第一行:<code>|cos θ<sub>2</sub>| &gt; 1</code> 时 <code>acos</code> 无定义——这就是「无解」的数学形态。第二行里 <code>±θ<sub>2</sub></code> 给出两支解,这就是「多解」。而 <code>sin θ<sub>2</sub> = 0</code> 时两杆共线,雅可比 <code>J</code> 的行列式 <code>= l<sub>1</sub> l<sub>2</sub> sin θ<sub>2</sub> = 0</code>,这就是「奇异」。</p>
+  </section>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　实验台 01</p>
+    <p><a href="../lessons/lesson-02.html">← 回第 2 课</a>　<a href="pid.html">下一个实验台:PID →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+(function(){
+  var cv = document.getElementById('cv');
+  var st = Lab.stage(cv, 0.66);
+  var C = Lab.colors();
+  var target = { x: 0.66, y: 0.34 };   // 归一化 [0,1]^2
+  var branch = 0, ratio = 0.85;
+  var last = { t1: 0, t2: 0 };
+  var status = 'ok';
+
+  function geom(w, h) {
+    var l1 = Math.min(w, h) * 0.36;
+    var l2 = l1 * ratio;
+    return { ox: w * 0.5, oy: h * 0.94, l1: l1, l2: l2, scale: Math.min(w, h) * 0.36 };
+  }
+
+  function solve(g, w, h) {
+    // 把归一化目标换成长度（以 l1 为单位的比例）
+    var maxR = (g.l1 + g.l2) / g.scale;   // 归一化半径上限
+    var dx = (target.x - 0.5) * (w * 0.92) / g.scale;
+    var dy = (0.92 - target.y) * (h * 0.84) / g.scale;
+    var r = Math.hypot(dx, dy);
+    var a1 = g.l1 / g.scale, a2 = g.l2 / g.scale;
+    var c2 = (r * r - a1 * a1 - a2 * a2) / (2 * a1 * a2);
+    if (Math.abs(c2) > 1) return { ok: false, r: r, maxR: maxR };
+    var t2 = Math.acos(Math.max(-1, Math.min(1, c2))) * (branch ? 1 : -1);
+    var t1 = Math.atan2(dy, dx) - Math.atan2(a2 * Math.sin(t2), a1 + a2 * Math.cos(t2));
+    return { ok: true, t1: t1, t2: t2, r: r, maxR: maxR, det: a1 * a2 * Math.sin(t2) };
+  }
+
+  function draw() {
+    var w = st.w, h = st.h, ctx = st.ctx;
+    var g = geom(w, h);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+
+    // 可达域（外圈 + 内圈空洞）
+    var maxR = g.l1 + g.l2, minR = Math.abs(g.l1 - g.l2);
+    ctx.strokeStyle = C.hair; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.arc(g.ox, g.oy, maxR, Math.PI, Math.PI * 2); ctx.stroke();
+    if (minR > 2) { ctx.beginPath(); ctx.arc(g.ox, g.oy, minR, Math.PI, Math.PI * 2); ctx.stroke(); }
+    ctx.setLineDash([]);
+
+    // 地面
+    ctx.strokeStyle = C.hair; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w * 0.05, g.oy); ctx.lineTo(w * 0.95, g.oy); ctx.stroke();
+
+    var sol = solve(g, w, h);
+    var tx = g.ox + (target.x - 0.5) * (w * 0.92), ty = g.oy - (0.92 - target.y) * (h * 0.84);
+
+    if (sol.ok) { last = { t1: sol.t1, t2: sol.t2 }; status = 'ok'; }
+    else status = 'unreachable';
+
+    // 画臂
+    var t1 = last.t1, t2 = last.t2;
+    var e1 = { x: g.ox + g.l1 * Math.cos(t1), y: g.oy - g.l1 * Math.sin(t1) };
+    var e2 = { x: e1.x + g.l2 * Math.cos(t1 + t2), y: e1.y - g.l2 * Math.sin(t1 + t2) };
+
+    ctx.strokeStyle = C.accent; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.globalAlpha = status === 'ok' ? 1 : 0.35;
+    ctx.beginPath(); ctx.moveTo(g.ox, g.oy); ctx.lineTo(e1.x, e1.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = C.ink;
+    [[g.ox, g.oy, 6], [e1.x, e1.y, 5]].forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, 7); ctx.fill();
+    });
+    ctx.fillStyle = C.teal;
+    ctx.beginPath(); ctx.arc(e2.x, e2.y, 6, 0, 7); ctx.fill();
+
+    // 目标点
+    var col = status === 'ok' ? C.accent : C.muted;
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(tx, ty, 11, 0, 7); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tx - 6, ty); ctx.lineTo(tx + 6, ty);
+    ctx.moveTo(tx, ty - 6); ctx.lineTo(tx, ty + 6);
+    ctx.stroke();
+
+    ctx.font = '12px "Noto Sans SC", system-ui, sans-serif';
+    ctx.fillStyle = C.muted;
+    ctx.fillText(status === 'ok' ? '目标点(可拖动)' : '够不到:超出可达域', Math.min(tx + 16, w - 150), Math.max(ty - 12, 14));
+
+    // 读数
+    var ro = document.getElementById('ro');
+    var degT1 = Lab.deg(t1), degT2 = Lab.deg(t2);
+    var sing = Math.abs(Math.sin(last.t2)) < 0.08;
+    ro.innerHTML =
+      'θ1 = <b>' + degT1.toFixed(1) + '°</b>　θ<sub>2</sub> = <b>' + degT2.toFixed(1) + '°</b><br>' +
+      '雅可比行列式 = <b>' + (g.l1 * g.l2 * Math.sin(last.t2) / (g.l1 * g.l1)).toFixed(3) +
+      '</b>　l<sub>1</sub>l<sub>2</sub>sinθ<sub>2</sub>' + (sing ? '　<b style="color:var(--accent)">→ 接近奇异:关节速度会被放大</b>' : '') + '<br>' +
+      '状态:<b>' + (status === 'ok'
+        ? '有解(当前' + (branch ? '肘上' : '肘下') + '分支)'
+        : '无解 —— 超出可达域,关节保持上一次的角度') + '</b>';
+  }
+
+  Lab.onResize = Lab.onResize || [];
+  Lab.onResize.push(draw);
+
+  document.getElementById('tx').addEventListener('input', function (e) { target.x = +e.target.value; draw(); });
+  document.getElementById('ty').addEventListener('input', function (e) { target.y = +e.target.value; draw(); });
+  Lab.range('tx', function (v) { return v.toFixed(2); });
+  Lab.range('ty', function (v) { return v.toFixed(2); });
+  Lab.range('branch', function (v) { return v ? '肘上' : '肘下'; }, function (v) { branch = v; draw(); });
+  Lab.range('ratio', function (v) { return v.toFixed(2); }, function (v) { ratio = v; draw(); });
+
+  var dragging = false;
+  Lab.pointer(cv, function (p) {
+    var g = geom(st.w, st.h);
+    target.x = Math.max(0.05, Math.min(0.95, 0.5 + (p.x - g.ox) / (st.w * 0.92)));
+    target.y = Math.max(0.08, Math.min(0.92, 0.92 - (g.oy - p.y) / (st.h * 0.84)));
+    document.getElementById('tx').value = target.x;
+    document.getElementById('ty').value = target.y;
+    document.querySelector('[data-out="tx"]').textContent = target.x.toFixed(2);
+    document.querySelector('[data-out="ty"]').textContent = target.y.toFixed(2);
+    draw();
+  }, function () { dragging = true; });
+
+  function setT(x, y) {
+    target.x = x; target.y = y;
+    document.getElementById('tx').value = x; document.getElementById('ty').value = y;
+    document.querySelector('[data-out="tx"]').textContent = x.toFixed(2);
+    document.querySelector('[data-out="ty"]').textContent = y.toFixed(2);
+    draw();
+  }
+  document.getElementById('rand').addEventListener('click', function () {
+    setT(0.2 + Math.random() * 0.6, 0.15 + Math.random() * 0.7);
+  });
+  // 按当前几何算出「正落在可达边界」与「明显超出」的归一化目标
+  function boundaryTarget(k, phi) {
+    var g = geom(st.w, st.h);
+    var R = k * (g.l1 + g.l2) / g.scale;
+    var dx = R * Math.cos(phi), dy = R * Math.sin(phi);
+    return {
+      x: Math.max(0.05, Math.min(0.95, 0.5 + dx * g.scale / (st.w * 0.92))),
+      y: Math.max(0.08, Math.min(0.92, 0.92 - dy * g.scale / (st.h * 0.84)))
+    };
+  }
+  document.getElementById('out').addEventListener('click', function () {
+    var t = boundaryTarget(1.35, Math.PI * 0.32); setT(t.x, t.y);
+  });
+  document.getElementById('straight').addEventListener('click', function () {
+    var t = boundaryTarget(1.0, Math.PI * 0.32); setT(t.x, t.y);
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>

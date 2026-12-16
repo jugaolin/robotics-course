@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 课 · 怎么把东西拿起来还不捏碎</title>
+<meta name="description" content="机器人操作:抓取与形封闭、位置控制与阻抗/力控、示教与模仿学习、视觉语言动作模型 VLA 的能力与边界。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 8 课 · 操作</p>
+    <h1>拿起来,还要不捏碎</h1>
+    <p class="lede">「走到那里」是纯几何问题,「抓住它」不是:你得碰到它、判断有没有碰稳、控制住力、还要在拿起来之后不被它带偏。这是机器人和世界打交道最深的一层。</p>
+    <div class="meta">
+      <span>前置:第 2、4 课</span><span>深度:进阶</span><span>KEYWORDS&nbsp;&nbsp;抓取 · 阻抗 · 模仿学习 · VLA</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step here"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">两个相反的失败</span>
+    <p><strong>捏碎了</strong>:夹爪到位置了,但杯子已经在中间,于是它继续合拢,直到杯子变形。<strong>抓不住</strong>:夹爪的确停在杯子表面,但一抬手,杯子滑了。<strong>同一个原因:位置控制只关心「到没到」,从不关心「用了多大力」。</strong>整节课都在处理这一个问题。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>先决定:抓哪儿</h2>
+    <p>抓取分两个层次,很容易混:</p>
+    <ul>
+      <li><strong>形封闭(Form closure):</strong>不管外界怎么推,物体都被卡住,靠的是接触点的几何布置。这是「物理上抓牢了」。</li>
+      <li><strong>力封闭(Force closure):</strong>靠摩擦力也能抗住任意方向的力。多数真实抓取是这一种——<span class="u">所以摩擦系数又是命门</span>,而它是你估计不准的那一个。</li>
+    </ul>
+    <p>工程上判断一个抓取好不好,常用三个指标:<strong>稳定性</strong>(扰动下会不会滑)、<strong>可操作性</strong>(抓住后还能不能微调姿态)、<strong>可达性</strong>(手臂从当前位形能不能无碰撞地过去)。新手常只看第一个,结果抓得很稳、但根本够不到。</p>
+    <p>还有一个隐藏变量:<strong>欠驱动</strong>。很多夹爪和人形手只有少数电机,却有很多关节(靠连杆或肌腱自适应)。它便宜、能贴合物体形状,但代价是<strong>你无法精确控制每个指节的力</strong>——只能控制「整体闭合到什么程度或者多大劲」。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>三种控制模式,三种手感</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>模式</th><th>你命令什么</th><th>什么时候用</th></tr></thead>
+        <tbody>
+          <tr><td>位置控制</td><td>「到 (x,y,z)」</td><td>空载快速移动、远离物体时;精度高、效率高</td></tr>
+          <tr><td>力/力矩控制</td><td>「用 5 N 的力压住」</td><td>抛光、拧螺丝、插接装配;需要力传感器或力矩估计</td></tr>
+          <tr><td>阻抗/导纳控制</td><td>「像一根刚度 K 的弹簧」</td><td>与人接触、抓易碎物、不确定环境;最接近人的手臂</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>阻抗控制的关键一步是<strong>把「轴」说清楚</strong>:你可以让某个方向「很硬」(必须精确到达),另一个方向「很软」(可以退让)。比如擦桌子:沿桌面方向要硬(否则擦不动),垂直桌面方向要软(否则压碎)。这种<strong>方向上的区别对待</strong>,就是它比单纯「减小刚度」有用的原因。</p>
+
+    <figure>
+      <svg viewBox="0 0 500 280" role="img" aria-label="阻抗控制:把末端当成弹簧,遇到障碍自然退让">
+        <!-- 墙 -->
+        <rect x="360" y="40" width="24" height="200" rx="4" class="s-fillmut" opacity=".55"/>
+        <text x="336" y="34" class="t mut" style="font-size:11.5px">障碍 / 物体</text>
+        <!-- 弹簧 -->
+        <g class="s-acc" stroke-width="2.4" fill="none">
+          <path d="M120,140 L140,140 L148,126 L158,154 L168,126 L178,154 L188,126 L198,154 L208,126 L218,154 L228,126 L238,154 L248,126 L258,154 L268,140 L300,140"/>
+        </g>
+        <rect x="80" y="112" width="42" height="56" rx="8" class="s-fillsurface" stroke="var(--ink)" stroke-width="2"/>
+        <text x="66" y="188" class="t mut" style="font-size:11.5px">手 / 末端</text>
+        <circle cx="316" cy="140" r="10" class="s-fillt"/>
+        <text x="300" y="176" class="t teal" style="font-size:11.5px">接触点</text>
+        <line x1="316" y1="140" x2="356" y2="140" class="s-acc" stroke-width="2.5"/>
+        <text x="322" y="122" class="t acc" style="font-size:11.5px">F = K·Δx</text>
+        <!-- 说明 -->
+        <text x="80" y="230" class="t mut" style="font-size:12px">K 大:像硬木棍,推一下就顶住(易碎物危险)</text>
+        <text x="80" y="252" class="t mut" style="font-size:12px">K 小:像软弹簧,遇到阻挡会自己退让</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;阻抗控制不命令「位置」,而命令「弹簧」:末端离目标越远,力越大,但<b>力有限、可以退让</b>。物体挡住它时,弹簧被压缩、力上升、位置停在物体表面——而且如果你把 K 调对,它停在表面的力正好是「拿得住又不碎」的那一档。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>从示教到 VLA:这条路在解决什么</h2>
+    <p>让机器人抓一个<strong>已知的、摆放固定的</strong>杯子,用几何就够了(算位姿 → 规划 → 执行)。真正难的是:<strong>杯子换了、歪了、被挡住了,或者干脆是个没见过的物体。</strong>于是有了三代做法:</p>
+    <ol>
+      <li><strong>示教 + 编程(遥操作 / 拖动机器人):</strong>人做一遍,机器人记下来,之后重放。缺点明显:换个位置就不work,因为它是「轨迹回放」,不是「理解任务」。</li>
+      <li><strong>模仿学习(BC,行为克隆):</strong>录很多次人类示教,训练「看到什么 → 输出什么动作」的网络。这解决了位置泛化,但会继承人类数据里的噪声,而且<strong>一旦进入示范里没出现过的状态,就不知道怎么恢复</strong>(分布偏移)。</li>
+      <li><strong>VLA(视觉-语言-动作模型):</strong>把图像、语言指令、机器人状态一起喂进一个大模型,直接输出动作(或动作 token)。它靠大规模预训练获得<strong>语义泛化</strong>——「把那个红色的东西递给我」不再需要提前枚举物体。</li>
+    </ol>
+    <p>必须说清 VLA 的边界,否则很容易被宣传带跑:</p>
+    <ul>
+      <li><strong>它强在「泛化到新物体、新指令」,不强在「亚毫米精度」。</strong>拧螺丝、插接这类任务,依然要靠力控和几何。</li>
+      <li><strong>数据是瓶颈。</strong>动作序列的标注成本远高于文本和图像,所以真实数据集规模小,这也是为什么大量工作依赖仿真和跨本体数据。</li>
+      <li><strong>它没有安全保证。</strong>一个语言模型输出错的动作,后果是手臂撞桌子。部署时必须有独立的硬限幅和急停,不能把「模型说的」当成「安全的」。</li>
+    </ul>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="VLA 的输入输出结构:图像、语言指令、机器人状态进入模型,输出动作序列">
+        <rect x="20" y="40" width="110" height="46" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="34" y="68" class="t" style="font-size:12.5px">图像 / 点云</text>
+        <rect x="20" y="104" width="110" height="46" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="34" y="132" class="t" style="font-size:12.5px">语言指令</text>
+        <rect x="20" y="168" width="110" height="46" rx="8" class="s-fillpaper" stroke="var(--hair)"/>
+        <text x="34" y="196" class="t" style="font-size:12.5px">本体状态</text>
+        <rect x="186" y="76" width="150" height="104" rx="12" class="s-fillsoft" stroke="var(--accent)" stroke-width="2"/>
+        <text x="206" y="112" class="t acc" style="font-size:13px">预训练大模型</text>
+        <text x="206" y="134" class="t mut" style="font-size:11.5px">多模态编码</text>
+        <text x="206" y="152" class="t mut" style="font-size:11.5px">+ 动作解码头</text>
+        <rect x="392" y="76" width="106" height="104" rx="12" class="s-filltsoft" stroke="var(--teal)" stroke-width="2"/>
+        <text x="404" y="112" class="t teal" style="font-size:12.5px">动作序列</text>
+        <text x="404" y="132" class="t mut" style="font-size:11.5px">关节 / 末端</text>
+        <text x="404" y="150" class="t mut" style="font-size:11.5px">按频率下发</text>
+        <line x1="134" y1="63" x2="182" y2="104" class="s-acc" stroke-width="2"/>
+        <line x1="134" y1="127" x2="182" y2="127" class="s-acc" stroke-width="2"/>
+        <line x1="134" y1="191" x2="182" y2="150" class="s-acc" stroke-width="2"/>
+        <line x1="340" y1="128" x2="386" y2="128" class="s-acc" stroke-width="2"/>
+        <text x="20" y="248" class="t mut" style="font-size:12px">指令进、动作出:语义泛化强,精度与安全性靠下层兜底</text>
+        <text x="20" y="272" class="t mut" style="font-size:12px">常见的折中:网络出「目标位姿/末端轨迹」,再由 MPC 或阻抗控制执行</text>
+      </svg>
+      <figcaption><span class="figtag">图 2 · 原创重绘</span> &nbsp;VLA 的结构其实很朴素:多模态输入 → 预训练模型 → 动作输出。工程上最重要的一条折中是<b>分层</b>:让模型出「高层目标」(去哪、抓哪),让第 4、5 课的控制器负责「怎么安全地做到」。这样既有泛化,又保住精度和限幅。</figcaption>
+    </figure>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>「捏碎」和「抓不住」是同一个病:位置控制只管到没到,不管用了多大力;解法是力控或阻抗控制。</li>
+      <li>阻抗控制的精髓是「分方向」:该硬的方向硬,该让的方向软;它最像人的手臂。</li>
+      <li>示教 → 模仿学习 → VLA 解决的是同一件事的不同层次:泛化。VLA 泛化强但精度与安全无保证,必须靠下层控制器兜底。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="8">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题(用你自己的手)</span>
+    <p>桌上一颗生鸡蛋和一块橡皮。<strong>① 用「位置控制」的思路(闭眼,手直接移动到某个坐标)去拿鸡蛋</strong>——体会你必须事先算准高度,误差一点就压碎;<strong>② 改用「阻抗控制」的思路:手指稍微弯曲、轻轻贴着物体再合拢</strong>——体会手指会自动贴合形状,不需要精确知道尺寸;<strong>③ 回答:擦桌子时,你会希望手心哪个方向「硬」,哪个方向「软」?</strong> 这三步能把三种控制模式的差别变成肌肉记忆。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">课程收尾</div>
+      <div class="ti">回到第 1 课,把八块连成一条线</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">到这里你已经走完一整圈:<strong>用变换把话说清 → 用运动学决定怎么动 → 用动力学知道要多大劲 → 用控制真的做到 → 用整机协调不摔 → 用学习应对写不出的情况 → 用感知知道自己在哪 → 用操作改变世界。</strong>回去重读 <a href="../framework.html">全景框架</a>,现在那张图你每一层都能说出「输入、输出、坑在哪」。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 8 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="../index.html">回首页</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

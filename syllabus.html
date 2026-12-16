@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课程表 · 星星人讲机器人</title>
+<meta name="description" content="机器人课程 8 课一览:每课的核心问题、学完能做的事、前置要求与深度。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="lessons/">课程</a>
+    <a href="framework.html">全景框架</a>
+    <a href="syllabus.html" class="active">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">课程表</p>
+    <h1>八课,八个「学完就能干的事」</h1>
+    <p class="lede">每一课都用同一个句式验收:<strong>学完,你能自己算出来 / 演示出来什么</strong>。做不到,就是没学会,回去重读那一节。</p>
+    <div class="meta"><span>8 课</span><span>3 个实验台</span><span>难度标尺:入门 / 核心 / 进阶</span></div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先给个心理准备</span>
+    <p>第 1–4 课是<strong>地基</strong>,看的时候会觉得「这跟机器人没关系,纯数学」。第 5–8 课会反复调用它们,那时你会庆幸自己没跳过。<strong>地基可以读慢,不可以跳过。</strong></p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>八课一览</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>课</th><th>核心问题</th><th>学完你能</th><th>前置</th><th>深度</th></tr></thead>
+        <tbody>
+          <tr><td><a href="lessons/lesson-01.html">01 坐标与位姿</a></td><td>「这个点在哪」为什么永远说不清</td><td>手推旋转矩阵与齐次变换,判断四元数符号有没有搞反</td><td>—</td><td>入门</td></tr>
+          <tr><td><a href="lessons/lesson-02.html">02 运动学</a></td><td>关节角 ↔ 末端位置,怎么互推</td><td>给一个两连杆或四连杆,写 FK、解 IK、算雅可比、指出奇异点</td><td>01</td><td>核心</td></tr>
+          <tr><td><a href="lessons/lesson-03.html">03 动力学</a></td><td>要出多大力,身体才会那样动</td><td>写出两连杆的运动方程,说清质量矩阵/科氏力/重力各是什么角色</td><td>01,02</td><td>核心</td></tr>
+          <tr><td><a href="lessons/lesson-04.html">04 控制</a></td><td>为什么明明算对了,机器还是抖/超调/跟不上</td><td>给一个二阶系统调出无超调响应;说清 PID 和 LQR 的取舍</td><td>02,03</td><td>核心</td></tr>
+          <tr><td><a href="lessons/lesson-05.html">05 足式与双足</a></td><td>四条腿怎么协调才不摔</td><td>画出 trot/walk 相位表;说清为什么 ZMP 在支撑多边形内才稳</td><td>02,03,04</td><td>进阶</td></tr>
+          <tr><td><a href="lessons/lesson-06.html">06 强化学习与 Sim2Real</a></td><td>为什么仿真里会走,上真机就跪</td><td>写出一个能训的观测/动作/奖励设计,并列出 5 项域随机化</td><td>03,04</td><td>进阶</td></tr>
+          <tr><td><a href="lessons/lesson-07.html">07 感知与状态估计</a></td><td>我怎么知道自己现在在哪</td><td>用一维卡尔曼滤波做融合;说清激光 SLAM 的误差是怎么累积的</td><td>01</td><td>核心</td></tr>
+          <tr><td><a href="lessons/lesson-08.html">08 操作与 VLA</a></td><td>怎么把东西拿起来还不捏碎</td><td>说清位置控制与阻抗控制的分界;理解示教 → 模仿学习 → VLA 的演进动因</td><td>02,04</td><td>进阶</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:14px;color:var(--muted)">「深度」只表示读完需要的耐心,不表示价值。入门那两课反而是最常被跳过、也最常导致后面全盘崩溃的两课。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>每课的结构都一样</h2>
+    <ul>
+      <li><strong>先问一个感觉</strong>——用你见过/遇到过的一个现象开头,不先上公式;</li>
+      <li><strong>两到三节正文</strong>——每节一张原创插图,把「图里画的是什么」讲透;</li>
+      <li><strong>一课一收:三句话</strong>——合上书还能复述的三句;</li>
+      <li><strong>动手验证题</strong>——一道不用电脑也能做的题,或一个实验台任务;</li>
+      <li><strong>下一课预告</strong>——为什么下一步必须学那个。</li>
+    </ul>
+    <p>每课底部有「标记为读完」,进度存在你自己浏览器里,换设备不同步、也不上传。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>实验台索引</h2>
+    <div class="cards">
+      <a class="card" href="sim/ik-2link.html"><span class="n">LAB 01 · 第 2 课</span><span class="ti">二连杆逆运动学</span>
+        <span class="de">拖动目标点或点「够不到」,看关节弯折方向、可达域与奇异</span></a>
+      <a class="card" href="sim/pid.html"><span class="n">LAB 02 · 第 4 课</span><span class="ti">PID 阶跃响应</span>
+        <span class="de">调 Kp/Ki/Kd 与负载惯量,看超调、振荡与稳态误差</span></a>
+      <a class="card" href="sim/gait.html"><span class="n">LAB 03 · 第 5 课</span><span class="ti">步态相位</span>
+        <span class="de">调步频与占空比,看 trot/walk 的支撑相与稳定边界</span></a>
+    </div>
+  </section>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　课程表</p>
+    <p>从 <a href="lessons/lesson-01.html">第 1 课</a> 开始;想先看全局,读 <a href="framework.html">全景框架</a>。</p>
+  </footer>
+</div>
+
+<script src="assets/anim-toggle.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

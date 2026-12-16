@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 课 · 我怎么知道自己在哪</title>
+<meta name="description" content="机器人感知与状态估计:传感器特性、里程计漂移、卡尔曼滤波直觉、点云配准、SLAM 前端后端与回环检测。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 7 课 · 感知</p>
+    <h1>没有一个传感器是准的</h1>
+    <p class="lede">前六课一直在说「已知状态 q」。但状态从来不是已知的,是<strong>估</strong>出来的。而估计这件事的起点是一个残酷事实:每个传感器都在骗你,只是骗的方式不同。</p>
+    <div class="meta">
+      <span>前置:第 1 课</span><span>深度:核心</span><span>KEYWORDS&nbsp;&nbsp;漂移 · 卡尔曼 · 配准 · 回环</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step here"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">一个特别经典的现场</span>
+    <p>差速轮机器人沿着墙走了一大圈,回到起点。你看它明明就停在出发的位置,可它的地图上,「当前位置」离「起点」差了 1.2 米,还歪了 20°。<strong>它没有坏,它只是在诚实地累积误差。</strong>这一课讲的就是这个误差怎么来的,以及为什么「回环检测」能让它自己走回去。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>四个传感器,四种骗法</h2>
+    <p>先建立一张「谁在哪里骗你」的表。任何融合算法的设计,本质上都是在<strong>用 A 的强项补 B 的弱项</strong>:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>传感器</th><th>给你什么</th><th>怎么骗你</th></tr></thead>
+        <tbody>
+          <tr><td>轮式里程计(编码器)</td><td>短时间很准的位移</td><td>打滑、轮胎磨损、地面湿滑 → 误差随距离累积,且<b>不可逆</b></td></tr>
+          <tr><td>IMU</td><td>高频的角速度与加速度</td><td>偏差(bias)随时间和温度漂移;积分两次后位置误差爆炸</td></tr>
+          <tr><td>激光雷达</td><td>精确的距离与角度</td><td>玻璃、镜面、长走廊、动态行人;稀疏远处不可靠</td></tr>
+          <tr><td>相机</td><td>丰富的语义与纹理</td><td>光照、弱纹理、运动模糊;单目没有绝对尺度</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>一句话记住它们的互补关系:</strong>里程计和 IMU 频率高、短期准、长期崩;激光和相机频率低、局部有噪声、但<b>不会累积漂移</b>(因为它们看的是「外面的世界」)。融合就是把这两类绑在一起。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>卡尔曼滤波:两个都不准的东西相乘</h2>
+    <p>别被公式吓到,它只有两步,而且每步都很朴素。设你要估计一个量 x(比如速度):</p>
+    <div class="formula">① 预测:x̂<sup>−</sup> = x̂ + 控制量·dt,　P<sup>−</sup> = P + Q　(我不确定度变大)<br>② 更新:K = P<sup>−</sup> / (P<sup>−</sup> + R),　x̂ = x̂<sup>−</sup> + K·(测量 − x̂<sup>−</sup>),　P = (1−K)P<sup>−</sup></div>
+    <p>翻译成人话:</p>
+    <ul>
+      <li><strong>预测:</strong>用上一时刻 + 运动模型推一下,顺便承认「推着推着更不确定了」(协方差 P 变大)。</li>
+      <li><strong>更新:</strong>来了一个测量,该信多少?看谁更靠谱——<strong>K 就是「信测量」的比例</strong>。测量很准(R 小)则 K 接近 1,几乎全信测量;预测很准(P 小)则 K 接近 0,几乎不理测量。</li>
+    </ul>
+    <p>举例:你的轮速说「我走了 1.0 m,误差 ±0.1」,激光说「墙离我 1.2 m,误差 ±0.02」。K ≈ 0.1<sup>2</sup>/(0.1<sup>2</sup>+0.02<sup>2</sup>) ≈ 0.96,于是结果几乎取激光的 1.2。<span class="u">它不是在「投票」,而是在按不确定度加权——不确定度越小的那个,说话越算数</span>。</p>
+    <p>工程上三个必踩的坑:<strong>① Q 和 R 填反了</strong>(把「模型多可信」和「传感器多可信」搞混);<strong>② 忘了坐标系</strong>(滤波估的是「哪个参考系下的速度」);<strong>③ 模型非线性还硬用线性 KF</strong>(这时该用 EKF 或 UKF)。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>SLAM:把误差关进笼子</h2>
+    <p>SLAM = <strong>同时定位与建图</strong>。它难在鸡生蛋:要定位得先有地图,要建图得先知道自己在哪。现代方案的解法是把问题拆成前后端:</p>
+    <ul>
+      <li><strong>前端(里程计 / 配准):</strong>把相邻两帧激光或图像对齐,估计「这两帧之间我动了多少」。方法有 ICP(点云)、扫描匹配(激光)、特征点法/直接法(视觉)。<strong>快,但会累积误差</strong>。</li>
+      <li><strong>后端(优化):</strong>把所有位姿和地图点一起当变量,最小化「所有观测的总误差」。这叫因子图优化或位姿图优化。<strong>慢,但能把误差摊平</strong>。</li>
+      <li><strong>回环检测:</strong>走到以前来过的地方时认出来,加一条约束:「这里其实是同一个地方」。这一条约束能把累积的误差<b>整体拉回去</b>。</li>
+    </ul>
+
+    <figure>
+      <svg viewBox="0 0 500 300" role="img" aria-label="里程计误差累积与回环检测纠正后的轨迹对比">
+        <!-- 真实轨迹 -->
+        <path d="M60,230 L60,80 L420,80 L420,230 L60,230" fill="none" class="s-grid" stroke-width="2" stroke-dasharray="3 5"/>
+        <text x="200" y="70" class="t mut" style="font-size:11.5px">真实轨迹(矩形一圈)</text>
+        <!-- 漂移轨迹 -->
+        <path d="M60,230 L66,84 L410,72 L430,224 L96,244" fill="none" class="s-acc" stroke-width="2.6"/>
+        <circle cx="60" cy="230" r="5" class="s-filla"/>
+        <circle cx="96" cy="244" r="5" class="s-acc"/>
+        <text x="104" y="262" class="t acc" style="font-size:11.5px">估计的终点:偏了</text>
+        <!-- 回环约束 -->
+        <path d="M96,244 C60,270 40,250 60,232" fill="none" class="s-teal" stroke-width="2.4" stroke-dasharray="6 4"/>
+        <text x="20" y="286" class="t teal" style="font-size:11.5px">回环约束:认出「这里是起点」</text>
+        <text x="300" y="150" class="t mut" style="font-size:11.5px">漂移:每一小步都</text>
+        <text x="300" y="166" class="t mut" style="font-size:11.5px">只差一点,但会累积</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;实线是估计出来的轨迹:每次转弯都多歪一点,一圈下来终点严重偏离起点。而一旦<b>认出「我现在回到了起点」</b>(青色虚线),优化器会在整条轨迹上分摊这个纠偏,误差就被「摊薄」回去了。这就是回环检测为什么是 SLAM 的命门——没有它,地图一定会歪;有了它,还会一个副作用:已经画好的地图要跟着变形,这对精度和算力都是考验。</figcaption>
+    </figure>
+
+    <p>两个延伸概念,现代机器上几乎都会遇到:</p>
+    <ul>
+      <li><strong>VIO(视觉惯性里程计):</strong>相机 + IMU 紧耦合,补上单目的尺度问题,也能在激光退化(长走廊、空旷场地)时顶住。</li>
+      <li><strong>重定位:</strong>机器人被搬走、或者在已知地图里开机时,它得先认出「我在哪一格」。这和回环检测用的是同一套技术,但要求更高:不能出错,因为出错的后果是它以为自己在地图另一头。</li>
+    </ul>
+    <div class="hook teal">
+      <span class="k">一句实话</span>
+      <p>感知里最容易被低估的不是算法,而是<strong>标定</strong>:相机内参、相机与激光的外参、时间同步。这三个错了,再好的 SLAM 也只是在把错误的输入优化得更自洽。<strong>先测标定,再调算法。</strong></p>
+    </div>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>没有准的传感器:里程计/IMU 短期准长期崩,激光/相机局部有噪声但不漂移——融合就是拿后者的绝对性锁住前者的累积误差。</li>
+      <li>卡尔曼滤波只有「预测 + 按不确定度加权更新」两步;Q/R 填反是新手第一大坑。</li>
+      <li>SLAM 靠回环检测把累积误差关回笼子;而外参、内参、时间同步错了,一切自洽都是假的。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="7">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题(手算一次滤波)</span>
+    <p>机器人静止,轮速里程计说「速度 0.10 m/s,误差 ±0.10」,IMU 积分说「速度 0.14 m/s,误差 ±0.04」。<strong>① 算一下 K;</strong><strong>② 算融合后的速度;</strong><strong>③ 如果轮子明显在打滑(把轮速误差改成 ±0.40),结果怎么变?</strong> 做完这道题,你就理解了「协方差不是装饰,它是权重」。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课预告</div>
+      <div class="ti">第 8 课 · 怎么把东西拿起来还不捏碎</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">最后一课:从「能走到」到「能操作」。位置控制为什么必然捏碎杯子,阻抗控制为什么更像手,以及 VLA 这类视觉语言动作模型到底解决了什么、没解决什么。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 7 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="lesson-08.html">下一课 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

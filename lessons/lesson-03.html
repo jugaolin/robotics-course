@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 要出多大力</title>
+<meta name="description" content="机器人动力学:拉格朗日方程、质量矩阵、科氏力与重力项、浮动基座与接触约束、摩擦锥。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 3 课 · 力与控制</p>
+    <h1>凭什么动得起来</h1>
+    <p class="lede">运动学告诉你「手在哪」,但它不告诉你「抬这只手要多大劲」。动力学才是电机、减速器、力矩上限这些真实约束所在的那一层。也是仿真和真机差距最大的地方。</p>
+    <div class="meta">
+      <span>前置:第 1、2 课</span><span>深度:核心</span><span>KEYWORDS&nbsp;&nbsp;质量矩阵 · 浮动基座 · 接触</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step here"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先观察一台四足机器人站着不动</span>
+    <p>它明明没动,你能听到电机一直在「嗡嗡」响,还在微微发热。<strong>没动,为什么在出力?</strong> 因为「站着」不是零力矩的状态,而是一个需要持续抵消重力、还要不断微调才能维持的<strong>动态平衡</strong>。这一课就是把这句直觉写成方程。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>那行几乎出现在每篇论文里的方程</h2>
+    <p>刚体机器人的运动方程,长得永远像这样:</p>
+    <div class="formula">M(q) q̈ + C(q, q̇) q̇ + g(q) = τ + J<sup>T</sup>(q) f</div>
+    <p>不要被符号吓到,它其实就是 <code>F = ma</code> 的机器人版。逐项翻译:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>名字</th><th>它到底在说什么</th></tr></thead>
+        <tbody>
+          <tr><td>M(q)</td><td>质量矩阵</td><td>「惯性的形状」。它不是一堆常数:手臂伸直时惯性大、收起来时惯性小,所以它<strong>依赖位形 q</strong></td></tr>
+          <tr><td>C(q,q̇)q̇</td><td>科氏 / 离心项</td><td>「动起来才出现的力」。慢速运动几乎可以忽略,高速时它会突然变大,而且方向可能很反直觉</td></tr>
+          <tr><td>g(q)</td><td>重力项</td><td>「不动的代价」。就是站着时电机要抵消的那部分,和速度无关</td></tr>
+          <tr><td>τ</td><td>关节力矩</td><td>你能给的东西,有上限——这是所有控制问题的物理天花板</td></tr>
+          <tr><td>J<sup>T</sup> f</td><td>外力映射</td><td>地面反力、被抓物体、碰撞,通过雅可比变回关节上的等效力矩</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>M(q) 有个非常重要的性质:它永远对称正定。</strong>这句话的实用价值是——「惯性」在任何方向上都为正,不可能有负质量。所以如果你算出来的 M 出现负特征值,那不是物理现象,是你的连杆参数、单位或坐标系错了。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>三项各自的脾气</h2>
+    <p>把三项分开体会,控制参数为什么难调就清楚了:</p>
+    <ul>
+      <li><strong>重力项 g(q) 是「位形」的函数。</strong>机械臂伸得越远,肩关节需要抵消的力矩越大——这也是为什么同样一条轨迹,机器人在伸展段更容易「掉」。</li>
+      <li><strong>科氏项 C q̇ 是「速度」的函数。</strong>它几乎和速度的平方成正比,所以<strong>慢动作调试一切正常,一提速就抖</strong>。这不是控制器退化,是模型里多出了一项你原本忽略的力。</li>
+      <li><strong>M(q) 决定「同样的力矩能换来多少加速度」。</strong>这是「不同位形下同一组 PID 参数,有的地方稳、有的地方振」的根源——被控对象的增益本身在变。</li>
+    </ul>
+    <p>顺带说一个结论:<strong>如果你能把 <code>g(q)</code> 和 <code>C q̇</code> 算准并提前补上(叫重力补偿 / 前馈),PID 会立刻好调很多。</strong>因为控制器不再需要用「反馈去追一个已知的偏差」。这也是「模型」在工程里最立竿见影的用法。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>浮动基座:为什么四足比机械臂难一个量级</h2>
+    <p>机械臂的底座被螺栓固定在世界上,所以它的自由度 = 关节数。但四足、双足、人形的<strong>身体本身也能动</strong>:前后、左右、上下,再加三个转动,一共 6 个额外自由度,这叫<strong>浮动基座(Floating base)</strong>。</p>
+    <div class="formula">状态维度 = 6(基座位姿) + n(关节角)<br>驱动维度 = n　→　<span style="color:var(--accent)">有 6 个自由度没有电机</span></div>
+    <p>这 6 个自由度只能通过<strong>腿和地面的接触</strong>间接控制。于是问题变成了:我想让身体往前 10 cm,但我的电机只能转关节——那就得让腿去蹬地,让地面把身体推过去。地面的回应不听话怎么办?<span class="u">那就是打滑、失稳、摔倒。</span></p>
+
+    <figure>
+      <svg viewBox="0 0 520 330" role="img" aria-label="浮动基座的六自由度只能通过地面接触力间接控制,以及摩擦锥约束">
+        <defs><marker id="ar3" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" class="s-filla"/></marker>
+        <marker id="at3" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" class="s-fillt"/></marker></defs>
+        <!-- 地面 -->
+        <line x1="20" y1="268" x2="500" y2="268" class="s-axis" stroke-width="2"/>
+        <text x="26" y="290" class="t mut" style="font-size:12px">地面:唯一能给外力的东西</text>
+        <!-- 机身 -->
+        <rect x="150" y="140" width="200" height="52" rx="12" class="s-fillsurface" stroke="var(--ink)" stroke-width="2"/>
+        <text x="200" y="172" class="t" style="font-size:13px">机身(浮动基座)</text>
+        <!-- 六自由度箭头 -->
+        <line x1="356" y1="166" x2="404" y2="166" class="s-acc" stroke-width="2" marker-end="url(#ar3)"/>
+        <line x1="350" y1="140" x2="374" y2="104" class="s-acc" stroke-width="2" marker-end="url(#ar3)"/>
+        <text x="404" y="162" class="t acc" style="font-size:12px">x, y</text>
+        <text x="378" y="100" class="t acc" style="font-size:12px">z</text>
+        <text x="404" y="184" class="t mut" style="font-size:11.5px">+ 三个转动 = 6 个</text>
+        <text x="404" y="202" class="t mut" style="font-size:11.5px">没有电机</text>
+        <!-- 腿 -->
+        <line x1="186" y1="192" x2="164" y2="266" class="s-ink" stroke-width="5" stroke-linecap="round"/>
+        <line x1="314" y1="192" x2="336" y2="266" class="s-ink" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="164" cy="266" r="6" class="s-filla"/><circle cx="336" cy="266" r="6" class="s-filla"/>
+        <!-- 地面反力 -->
+        <line x1="164" y1="266" x2="164" y2="216" class="s-teal" stroke-width="2.5" marker-end="url(#at3)"/>
+        <text x="112" y="222" class="t teal" style="font-size:12px">地面反力 f</text>
+        <!-- 摩擦锥 -->
+        <path d="M164,266 L132,206 M164,266 L196,206" class="s-teal s-dash" stroke-width="2"/>
+        <text x="70" y="196" class="t mut" style="font-size:11.5px">摩擦锥:斜着推太多</text>
+        <text x="70" y="212" class="t mut" style="font-size:11.5px">就打滑</text>
+        <text x="180" y="316" class="t mut" style="font-size:12px">腿只能推、不能拉:接触力被限制在一个锥里</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;机身的 6 个自由度靠腿蹬地、由地面反力推出来。而地面给的力有三个硬限制:<b>不能拉(只能推)、不能超过摩擦上限、方向必须落在摩擦锥里</b>。你能控制的只有关节角,能借的力只有这一个——这就是足式控制的全部难处。</figcaption>
+    </figure>
+
+    <p>这三条限制写成数学就是<strong>摩擦锥约束</strong>(常见简化:切向力 ≤ μ × 法向力)。而 μ(摩擦系数)在瓷砖、地毯、湿地面差别巨大,<strong>你永远不知道真机脚下的真实 μ</strong>——记住这句,第 6 课讲域随机化时会回来。</p>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li><code>M q̈ + C q̇ + g = τ + J<sup>T</sup>f</code> 就是机器人版 <code>F=ma</code>:惯性、速度项、重力、你出的力、外界给的力。</li>
+      <li>M 依赖位形、C 依赖速度、g 依赖位形——所以同一组 PID 参数在不同位形、不同速度下表现不同是必然的,不是玄学。</li>
+      <li>浮动基座的 6 个自由度没有电机,只能靠接触力间接控制;而接触被「只能推、有摩擦上限、落在锥内」三条约束卡着。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="3">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题(用你的手臂)</span>
+    <p>伸直手臂,分别做三件事:<strong>① 静止平举</strong>——感受肩膀持续用力(这就是 g(q));<strong>② 慢慢画圈</strong>——力还算稳;<strong>③ 快速画小圈</strong>——注意你会不自觉地绷紧,而且很难控制轨迹(这就是 C q̇ 在变)。再把手收回贴近身体做同样的动作,会发现<b>明显更省力</b>(这就是 M(q) 变小)。三个体会,对应方程里的三项。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课预告</div>
+      <div class="ti">第 4 课 · 让它按你想的动</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">有了方程,下一步是「反着用」:我想让 q 走到目标,该出什么力?这就进入控制。从最朴素的 PID 开始,一路走到会「提前预判」的 MPC。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 3 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="lesson-04.html">下一课 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

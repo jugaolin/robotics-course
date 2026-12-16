@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课程目录 · 星星人讲机器人</title>
+<meta name="description" content="机器人课程八课目录,含完成状态与实验台入口。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html" class="active">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">课程目录</p>
+    <h1>从「这个点在哪」开始</h1>
+    <p class="lede">八课按依赖排好了。第 1 课不需要任何前置,但你得愿意接受「先花力气把话说清楚」这件事。</p>
+    <div class="meta"><span>1 → 8 顺序读</span><span>每课都有插图与验证题</span></div>
+    <div class="prog"><span>我的进度</span><span class="bar"><i data-prog-bar></i></span><span data-prog-text>0 / 8</span></div>
+  </header>
+
+  <div id="pathNote" style="display:none" class="hook teal">
+    <span class="k">按你的入口推荐的顺序</span>
+    <p id="pathText"></p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>八课</h2>
+    <div class="cards">
+      <a class="card" href="lesson-01.html" data-prog-card="1"><span class="chk"></span>
+        <span class="n">LESSON 01</span><span class="ti">坐标与位姿</span>
+        <span class="de">同一个点,两个坐标系,两组数。旋转矩阵、齐次变换、四元数,以及为什么这决定了你后面所有 bug</span></a>
+      <a class="card" href="lesson-02.html" data-prog-card="2"><span class="chk"></span>
+        <span class="n">LESSON 02</span><span class="ti">运动学</span>
+        <span class="de">正解一路乘过去,逆解要挑一个;雅可比把速度与力连着,奇异点让它们全断</span></a>
+      <a class="card" href="lesson-03.html" data-prog-card="3"><span class="chk"></span>
+        <span class="n">LESSON 03</span><span class="ti">动力学</span>
+        <span class="de">质量矩阵是「惯性的形状」,科氏力是「转弯的代价」;浮动基座让「站住」变成一个控制问题</span></a>
+      <a class="card" href="lesson-04.html" data-prog-card="4"><span class="chk"></span>
+        <span class="n">LESSON 04</span><span class="ti">控制</span>
+        <span class="de">PID 够用在哪、不够用在哪;LQR 为什么要「权衡」;MPC 为什么要「预测」</span></a>
+      <a class="card" href="lesson-05.html" data-prog-card="5"><span class="chk"></span>
+        <span class="n">LESSON 05</span><span class="ti">足式与双足</span>
+        <span class="de">步态是相位表,稳定是支撑多边形;落脚点决定你能不能救回来</span></a>
+      <a class="card" href="lesson-06.html" data-prog-card="6"><span class="chk"></span>
+        <span class="n">LESSON 06</span><span class="ti">强化学习与 Sim2Real</span>
+        <span class="de">奖励设计比算法重要;域随机化不是「加点噪声」,是承认自己不知道</span></a>
+      <a class="card" href="lesson-07.html" data-prog-card="7"><span class="chk"></span>
+        <span class="n">LESSON 07</span><span class="ti">感知与状态估计</span>
+        <span class="de">所有里程计都会飘;滤波在做的事是「用两件都不准的东西互相纠正」</span></a>
+      <a class="card" href="lesson-08.html" data-prog-card="8"><span class="chk"></span>
+        <span class="n">LESSON 08</span><span class="ti">操作与 VLA</span>
+        <span class="de">位置控制会捏碎杯子,阻抗控制才像手;VLA 是这条路上的新台阶,不是终点</span></a>
+    </div>
+  </section>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　课程目录</p>
+    <p><a href="lesson-01.html">第 1 课 · 坐标与位姿 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search).get('path');
+  var map = {
+    sw:'你选了「会写代码」入口:建议 1 → 2 → 3 → 4,把数学补上后用实验台建立手感,再在 5 和 6 里挑一个方向。',
+    ai:'你选了「做过 AI」入口:建议 6 → 3 → 4 → 5,回头补 1、2。顺序反了会训出「仿真会走、真机就跪」的策略。',
+    hw:'你选了「电子 / 机械 / 控制」入口:建议 3 → 4 → 5,再用 1、2 对齐机器人领域的符号习惯。',
+    zero:'你选了「零基础」入口:按 1 → 8 顺序读,公式可以跳,结论和插图不要跳。'
+  };
+  if (q && map[q]) {
+    document.getElementById('pathText').textContent = map[q];
+    document.getElementById('pathNote').style.display = '';
+  }
+})();
+</script>
+</body>
+</html>

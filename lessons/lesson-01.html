@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 那个点到底在哪</title>
+<meta name="description" content="机器人第一课:位姿、旋转矩阵、齐次变换、四元数与坐标系约定,以及为什么多数机器人 bug 都出在这里。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 1 课 · 数学基础</p>
+    <h1>那个点,到底在哪</h1>
+    <p class="lede">「杯子在你左前方 30 厘米。」——你听完,知道在哪吗?不知道。因为你还缺一句话:谁的左前方?机器人所有的争论、调试、撞墙,都是从这句缺失开始的。</p>
+    <div class="meta">
+      <span>无需前置</span><span>深度:入门</span><span>KEYWORDS&nbsp;&nbsp;位姿 · 齐次变换 · 四元数</span>
+    </div>
+
+    <div class="map" aria-label="本课在整个课程里的位置">
+      <div class="step here"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先给你一个真实到崩的场景</span>
+    <p>你要让机械臂去抓桌上的杯子。相机告诉你杯子在「相机坐标系下 (0.4, 0.1, 0.6)」。你把这组数直接发给了机械臂。结果它往天上抓。<strong>不是算法错了,是这组数说的是相机眼里的世界,而机械臂只认自己的世界。</strong>这一课要学的,就是怎么把「谁眼里的」这件事,写成可以乘法的东西。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>位姿:6 个数的故事</h2>
+    <p>要完整说清一个刚体的位置和朝向,需要 <strong>3 个平移 + 3 个转动 = 6 个数</strong>,这叫<strong>位姿(Pose)</strong>,也叫 6 个自由度(DoF)。平移好办,难的是转动——因为「转了多少」必须先说清「绕哪根轴转」,而轴本身也会跟着转。</p>
+    <p>数学上,转动用一个 3×3 的<strong>旋转矩阵 R</strong> 表示。它看起来有 9 个数,但真正独立的只有 3 个(因为必须满足两个硬条件):</p>
+    <div class="formula">R<sup>T</sup>R = I　(列向量互相正交、长度为 1)<br>det(R) = +1　(不能是镜像)</div>
+    <p>这两个条件的意思是:<strong>R 不是随便填 9 个数的,它描述的是「把一根轴掰到另一根轴上」的纯旋转。</strong>你在代码里算出 R 之后拿这两个式子查一遍,能当场抓出 90% 的手滑——比如把弧度当角度,或者漏了个负号。</p>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="世界坐标系、机器人坐标系与工具坐标系之间的变换关系">
+        <defs>
+          <marker id="ax" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" class="s-filla"/></marker>
+          <marker id="at2" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" class="s-fillt"/></marker>
+        </defs>
+        <!-- 世界系 -->
+        <line x1="60" y1="250" x2="120" y2="250" class="s-acc" stroke-width="2.5" marker-end="url(#ax)"/>
+        <line x1="60" y1="250" x2="60" y2="195" class="s-acc" stroke-width="2.5" marker-end="url(#ax)"/>
+        <text x="124" y="254" class="t mono acc">x_W</text><text x="36" y="190" class="t mono acc">y_W</text>
+        <text x="30" y="272" class="t mut">世界系 W</text>
+        <!-- 机体系(平移+旋转) -->
+        <line x1="250" y1="175" x2="318" y2="158" class="s-teal" stroke-width="2.5" marker-end="url(#at2)"/>
+        <line x1="250" y1="175" x2="238" y2="112" class="s-teal" stroke-width="2.5" marker-end="url(#at2)"/>
+        <text x="300" y="136" class="t mono teal">x_B</text><text x="212" y="104" class="t mono teal">y_B</text>
+        <text x="196" y="198" class="t mut">机体系 B</text>
+        <!-- 从 W 到 B 的平移向量 -->
+        <line x1="60" y1="250" x2="244" y2="181" class="s-axis s-dash"/>
+        <text x="128" y="200" class="t mono">t_WB</text>
+        <!-- 工具系 -->
+        <line x1="420" y1="120" x2="472" y2="100" class="s-ink" stroke-width="2.2" marker-end="url(#ax)"/>
+        <line x1="420" y1="120" x2="404" y2="70" class="s-ink" stroke-width="2.2" marker-end="url(#ax)"/>
+        <text x="476" y="100" class="t mono">x_T</text><text x="376" y="66" class="t mono">y_T</text>
+        <text x="392" y="144" class="t mut">工具系 T</text>
+        <!-- 从 B 到 T -->
+        <line x1="256" y1="172" x2="414" y2="122" class="s-axis s-dash"/>
+        <!-- 末端点 -->
+        <circle cx="472" cy="100" r="4" class="s-filla"/>
+        <text x="404" y="52" class="t acc" style="font-size:12.5px">同一个点,p_T 与 p_W</text>
+        <text x="60" y="296" class="t mut" style="font-size:12px">p_W = T_WB · T_BT · p_T　　(一路乘过去,顺序不能反)</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;每个坐标系都带一个「平移 + 旋转」。要把工具上的一个点换到世界里,不是加一个偏移,而是<b>按顺序乘一串变换</b>:从最里面(工具)出发,一层层往外乘。<b>顺序反了,结果就完全不同</b>——这就是「同一个点、两组数」的根源。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>齐次变换:把转和平移塞进一个矩阵</h2>
+    <p>平移是加法,旋转是乘法。混在一起写极其难受,于是我们给向量补一个 <code>1</code>,凑成 4 维(齐次坐标),然后把整件事写成一个 4×4 矩阵:</p>
+    <div class="formula">T = ⎡ R  p ⎤　　T<sup>−</sup>¹ = ⎡ R<sup>T</sup>  −R<sup>T</sup>p ⎤<br>　　⎣ 0  1 ⎦　　　　　⎣ 0    1   ⎦</div>
+    <p>好处是:<strong>「先转再移」= 乘一个矩阵;「先移再转」= 乘另一个矩阵</strong>;而「依次做 A 再 B」就是 <code>B·A</code>。<span class="u">这里有个所有人都踩过的坑:矩阵乘法从右往左生效</span>。你写 <code>T1 @ T2</code>,意思是「先做 T2,再做 T1」。</p>
+    <ul>
+      <li><strong>右乘 = 在自身坐标系里动。</strong>想让工具沿自己的 x 轴前进 10 cm:右乘一个 <code>Trans(0.1,0,0)</code>。</li>
+      <li><strong>左乘 = 在世界坐标系里动。</strong>想让工具沿世界的 x 轴前进 10 cm:左乘同样的矩阵。</li>
+      <li>所以「机器人为什么往斜上方走」的第一嫌疑永远是:<strong>你以为是左乘,代码写的是右乘。</strong></li>
+    </ul>
+    <div class="hook teal">
+      <span class="k">一个能省你三小时的记法</span>
+      <p>把 <code>T_AB</code> 读成「<strong>把 B 系的点,表达成 A 系</strong>」。这样 <code>T_WB · T_BT</code> 就能靠「中间那个 B 抵消」自然读通,而 <code>T_WT = T_WB · T_BT</code> 也就顺理成章。记不住的读者,一开始就先念出来再写代码。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>转动还有别的写法:欧拉角、轴角、四元数</h2>
+    <p>旋转矩阵好用但笨重(9 个数、有冗余)。工程里还有三种写法,各有各的用途:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>写法</th><th>数量</th><th>优点</th><th>致命弱点</th></tr></thead>
+        <tbody>
+          <tr><td>欧拉角 (roll/pitch/yaw)</td><td>3</td><td>人能看懂,适合调试打印</td><td>万向锁:pitch ±90° 时两个轴重合,一度失控</td></tr>
+          <tr><td>轴角 (axis-angle)</td><td>4</td><td>物理意义清楚,「绕哪根轴转多少」</td><td>不好连乘、不好插值</td></tr>
+          <tr><td>四元数 (quaternion)</td><td>4</td><td>无万向锁、连乘快、插值平滑</td><td>q 和 −q 表示同一个旋转,符号不归一就翻车</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>所以真实项目里通常是:<strong>内部全用四元数算,给人看的时候转成欧拉角打印</strong>。而四元数最常见的事故是:两个姿态明明一样,但因为一个是 q、一个是 −q,插值出来机器人<strong>转了整整 360°</strong>。修法就一句:插值前先看两者点积,为负就把其中一个取反。</p>
+    <p>另一个高频错误是<strong>单位</strong>:代码里几乎所有三角函数都要弧度,而人手写配置时习惯写角度。日志里看到 <code>1.57</code>,先问一句「这是 1.57 弧度还是 1.57 度」——这一个问题能解释大量「机器人在抖」的诡异现象。</p>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>位姿 = 平移 + 旋转,共 6 个数;旋转矩阵必须满足 <code>R<sup>T</sup>R=I</code> 且 <code>det(R)=+1</code>,它不是随便填的。</li>
+      <li>变换要按「从内到外」连乘,而矩阵是右结合——右乘改自身系,左乘改世界系,搞反就是「往斜上方走」。</li>
+      <li>四元数没有万向锁,但有双覆盖(q 与 −q 同姿态);插值前判符号、统一单位,能消灭大量玄学 bug。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="1">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题(不用电脑)</span>
+    <p>拿张纸:机器人在世界原点,面朝 x 轴。它的工具点在自己坐标系 (0.3, 0, 0)。让它绕 y 轴(向上)转 90° 后,工具点在世界里的坐标是多少?<strong>再问自己:如果我先把点乘旋转、再加平移,和先加平移再乘旋转,结果差多少?</strong> 能算清这两步,你就已经不会再被坐标系坑了。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课预告</div>
+      <div class="ti">第 2 课 · 关节角与末端位置</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">现在你会把一个坐标系换算到另一个。下一步:机器人身上有 6 个关节、每个都带着自己的变换,把它们<strong>全乘起来</strong>就得到末端在哪(正运动学);反过来,从「我要去哪」反推关节角(逆运动学)——而那里开始出现「无解、多解、抖」。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 1 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="lesson-02.html">下一课 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

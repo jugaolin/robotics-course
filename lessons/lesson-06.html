@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 课 · 让它自己学会走</title>
+<meta name="description" content="足式强化学习:观测/动作/奖励设计、PPO 的直觉、域随机化与 Sim2Real 差距来源、策略部署与安全。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 6 课 · 整机系统</p>
+    <h1>先让它摔一千次</h1>
+    <p class="lede">不写相位表、不推 ZMP,只给一个奖励函数和一台物理引擎,让神经网络自己在几十万次跌倒里找出走路的方法。这条路能走通,但成败几乎全在三个设计上:观测、奖励、和「仿真有多像真机」。</p>
+    <div class="meta">
+      <span>前置:第 3、4 课</span><span>深度:进阶</span><span>KEYWORDS&nbsp;&nbsp;MDP · PPO · 域随机化 · Sim2Real</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step here"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先看一个所有做 RL 的人都经历过的时刻</span>
+    <p>你在仿真里训了 2000 个回合,曲线漂亮,机器人小跑得很稳,你录了视频发给同事。然后你把它部署到真机上,按下开始——<strong>它抖了两下,一屁股坐在地上。</strong>仿真里它也是同一套代码、同一组权重。差的是什么?这一课就回答这个。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>先把它写成一个 MDP:三个设计决定成败</h2>
+    <p>强化学习把问题抽象成:在每个时刻,策略看到<strong>观测 o</strong>,输出<strong>动作 a</strong>,环境给出<strong>奖励 r</strong> 和下一个观测。落到足式机器人上,你必须自己定三件事:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>要素</th><th>典型设计</th><th>设计错了会怎样</th></tr></thead>
+        <tbody>
+          <tr><td>观测 o</td><td>机身角速度、重力方向、关节角、关节速度、上一步动作、速度指令、步态相位时钟</td><td>缺了关键量(比如机身角速度),策略就学不出「快摔倒时该往哪救」,只能学出原地抖动</td></tr>
+          <tr><td>动作 a</td><td>关节目标位置偏移(再由 PD 变成力矩),或直接出力矩</td><td>直接出力矩对执行器建模要求极高;用位置 + 底层 PD 更鲁棒,也更接近真机</td></tr>
+          <tr><td>奖励 r</td><td>跟踪线速度/角速度 + 保持机身平稳 + 抬高足端 + 惩罚力矩变化率/关节加速度</td><td>奖励里没写的,策略一定不会做;奖励里写歪了,它会用你想不到的方式刷分</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>奖励设计的坑值得单说。</strong>如果你只奖励「往前走」,策略会找到一个最省事的方式:身体前倾、腿乱蹬、甚至摔倒后靠身体滑行——因为它确实在前进。所以你几乎永远需要一组<b>惩罚项</b>:姿态偏差、足端离地高度不够、力矩突跳、关节接近限位。这些惩罚不是「锦上添花」,它们定义了「什么是像样的走路」。</p>
+    <div class="formula">r ≈ w<sub>1</sub>·速度跟踪 − w<sub>2</sub>·姿态偏差 − w<sub>3</sub>·力矩变化率 − w<sub>4</sub>·关节加速度 …</div>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>PPO:为什么足式几乎都用它</h2>
+    <p>算法层面不需要从头推,记住 PPO 的三个性格就够了:</p>
+    <ul>
+      <li><strong>它是「策略梯度 + 信任域」的做法。</strong>每次更新都限制策略别改太多——所以训练稳、不容易崩,代价是慢。</li>
+      <li><strong>它是 on-policy 的。</strong>数据用一次就丢,所以必须靠<strong>大规模并行仿真</strong>来凑样本量。这也是为什么 GPU 并行仿真器(如 Isaac Lab / MuJoCo MJX)成了标配:几千个环境同时跑,一晚上几亿步。</li>
+      <li><strong>它对奖励尺度敏感。</strong>各项权重量级差太多时,梯度会被某一项主导。所以实践中几乎都要做归一化。</li>
+    </ul>
+    <p>对比一下:<strong>模型控制(第 5 课)需要你理解每一步</strong>,调不好可以查;PPO 训出来的是一个黑盒,你不知道它为什么那样走,只能从曲线和视频里反推。<strong>这就是两条路线最本质的代价交换。</strong></p>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>Sim2Real:差距从哪来,怎么压</h2>
+    <p>回到开头那次摔倒。「仿真里会走、真机就跪」不是玄学,它有明确的来源清单:</p>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="仿真与真机之间的五个差距来源,以及域随机化的处理方式">
+        <rect x="20" y="30" width="180" height="240" rx="12" class="s-fillsurface" stroke="var(--hair)"/>
+        <rect x="320" y="30" width="180" height="240" rx="12" class="s-fillsurface" stroke="var(--hair)"/>
+        <text x="52" y="58" class="t mono acc" style="font-size:12px">仿真</text>
+        <text x="352" y="58" class="t mono teal" style="font-size:12px">真机</text>
+        <text x="60" y="90" class="t mut" style="font-size:11.5px">完美的时间戳</text>
+        <text x="60" y="122" class="t mut" style="font-size:11.5px">理想的电机模型</text>
+        <text x="60" y="154" class="t mut" style="font-size:11.5px">给定的地面摩擦</text>
+        <text x="60" y="186" class="t mut" style="font-size:11.5px">刚性的连杆</text>
+        <text x="60" y="218" class="t mut" style="font-size:11.5px">无噪声的观测</text>
+        <text x="352" y="90" class="t mut" style="font-size:11.5px">几十 ms 通信延迟</text>
+        <text x="352" y="122" class="t mut" style="font-size:11.5px">齿隙、摩擦、饱和</text>
+        <text x="352" y="154" class="t mut" style="font-size:11.5px">瓷砖 / 地毯 / 湿地面</text>
+        <text x="352" y="186" class="t mut" style="font-size:11.5px">连杆会形变</text>
+        <text x="352" y="218" class="t mut" style="font-size:11.5px">IMU 漂移、编码器噪声</text>
+        <g class="s-teal" stroke-width="2">
+          <path d="M206,84 C256,84 256,84 316,84" stroke-dasharray="5 4"/>
+          <path d="M206,114 C256,114 256,114 316,114" stroke-dasharray="5 4"/>
+          <path d="M206,144 C256,144 256,144 316,144" stroke-dasharray="5 4"/>
+          <path d="M206,174 C256,174 256,174 316,174" stroke-dasharray="5 4"/>
+          <path d="M206,204 C256,204 256,204 316,204" stroke-dasharray="5 4"/>
+        </g>
+        <text x="128" y="296" class="t acc" style="font-size:12px">域随机化:训练时把这些参数一起「抖」起来,策略就学会了应对</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;左边是仿真里干净的世界,右边是真机上真实的世界。<b>域随机化</b>的做法不是「把参数设准」(你设不准),而是每次训练随机抽一组参数:质量 ±10%、摩擦 0.3–1.2、延迟 0–20 ms、电机强度 ±20%。策略见过这些变化,上真机就不再是「从没见过的世界」。</figcaption>
+    </figure>
+
+    <p>几种主流对策,按有效性排序:</p>
+    <ul>
+      <li><strong>域随机化(Domain Randomization):</strong>训练时随机化物理参数与观测噪声。最有效,也最朴素——<span class="u">它的本质是承认「我不知道真值,那就让它适应一整片可能的值」</span>。</li>
+      <li><strong>执行器建模:</strong>把电机做成「有限带宽 + 力矩饱和 + 间隙」的模型,而不是理想力矩源。这一项常常是「仿真稳、真机抖」的真正原因。</li>
+      <li><strong>观测对齐:</strong>仿真里给策略的观测,必须和真机实际能拿到的完全一致——包括滤波、延迟、有没有用真值。</li>
+      <li><strong>teacher-student 蒸馏:</strong>先用「特权信息」(真值速度、真实接触)训一个老师,再让它把能力蒸馏给只能用真实观测的学生。</li>
+      <li><strong>真机微调:</strong>部署后收集少量数据做适配。效果最好,但风险最高,必须限速限幅。</li>
+    </ul>
+    <div class="hook teal">
+      <span class="k">部署时的三条硬规矩</span>
+      <p><strong>① 吊起来试</strong>——第一次跑一定用安全绳,让它在空中蹬腿,确认动作频率和方向对;<strong>② 限速限幅</strong>——先把速度指令压到训练分布的下限,再逐步放开;<strong>③ 留一个物理急停</strong>——策略可能是错的,而且错得很自信。这些不是保守,是必须。</p>
+    </div>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>RL 训步态,八成功夫在三个设计上:观测要全、动作要给底层 PD 留余地、奖励必须包含「像样走路」的惩罚项。</li>
+      <li>PPO 稳但吃样本,所以足式 RL 依赖 GPU 大规模并行仿真;它换来的代价是「不知道为什么」。</li>
+      <li>Sim2Real 的差距有明确清单(延迟、执行器、摩擦、形变、噪声),对策核心是域随机化 + 执行器建模 + 观测对齐,本质上都是「承认自己不知道真值」。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="6">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题(纸上设计)</span>
+    <p>不写代码,只写三栏:<strong>① 你的观测列表</strong>(≤ 20 维,写出每一项和单位);<strong>② 奖励函数的 6 项</strong>(3 个正项、3 个惩罚,写出各自的物理含义);<strong>③ 你打算随机化哪 5 个参数,范围是多少</strong>。写完后做一次自检:<strong>如果我只奖励「前进速度」,策略可能用哪三种作弊方式刷分?</strong> 能答出三种,你已经比大多数第一次做 RL 的人准备得充分。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课预告</div>
+      <div class="ti">第 7 课 · 我怎么知道自己在哪</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">前面所有控制都假设「我知道自己的状态」。可这个「知道」是估出来的:轮子会打滑、IMU 会漂、激光会有遮挡。下一课讲这些误差怎么产生、怎么互相纠正。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 6 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="lesson-07.html">下一课 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 关节角与末端位置</title>
+<meta name="description" content="机器人运动学:DH 参数、正运动学、逆运动学的多解与无解、雅可比矩阵与奇异位形,配可拖动实验台。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 2 课 · 数学基础</p>
+    <h1>关节转一点,末端跑多远</h1>
+    <p class="lede">机器人真正能控制的只有关节角。你想要的却是「手到这里」。正运动学是这道题的顺推,逆运动学是反推——而反推有三个让新手崩溃的性质:可能无解、可能有很多解、可能在某处完全解不动。</p>
+    <div class="meta">
+      <span>前置:第 1 课</span><span>深度:核心</span><span>KEYWORDS&nbsp;&nbsp;DH · IK · 雅可比 · 奇异</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step here"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先看一个所有人都遇到过的手感</span>
+    <p>你拖动机械臂的示教手柄往里走,走着走着,手突然卡住,只能拐个方向绕过去。你不知道为什么,只觉得「它在跟我较劲」。<strong>那一瞬间,你踩到了奇异位形。</strong>这一课学完,你不仅能解释它,还能提前算出它在哪。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>正运动学:一路乘过去</h2>
+    <p>一个 6 轴机械臂,就是 6 个变换串起来。给每个关节角 θi,先算出它所在的连杆到下一个连杆的变换 <code>Ti-<sub>1</sub>i(θi)</code>,然后全都乘起来:</p>
+    <div class="formula">T_06 = T_01(θ<sub>1</sub>) · T_12(θ<sub>2</sub>) · T_23(θ<sub>3</sub>) · T_34(θ<sub>4</sub>) · T_45(θ<sub>5</sub>) · T_56(θ<sub>6</sub>)</div>
+    <p>这就是<strong>正运动学(Forward Kinematics, FK)</strong>:已知关节角,求末端位姿。它有三大好处:<span class="u">一定存在、唯一、而且能写成闭式</span>。所以你永远不需要「解」FK,只需要「算」FK。</p>
+    <p>工业上习惯用 <strong>DH 参数</strong>把每个 <code>Ti-<sub>1</sub>i</code> 压缩成 4 个数:<strong>连杆长度 a、连杆扭角 α、关节偏距 d、关节角 θ</strong>。其中只有 θ 是变量(旋转关节),其余三个是机械设计定死的常数。于是整台机器人的几何,就是一张 6×4 的表。</p>
+    <div class="hook teal">
+      <span class="k">为什么机器人文档一定有这张表</span>
+      <p>因为它是<strong>软件和机械之间唯一的契约</strong>。换控制器、换语言、换仿真器,只要 DH 表不变,运动学结果就该一致。当你的仿真和真机对不上,第一件事就是比对这张表——而不是怀疑代码逻辑。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>逆运动学:反推为什么难</h2>
+    <p>工程师真正需要的是反推:<strong>末端到这里,关节该是多少</strong>。用你熟悉的两连杆平面臂举例(杆长 l<sub>1</sub>、l<sub>2</sub>,末端 (x, y)),可以闭式解出:</p>
+    <div class="formula">cos θ<sub>2</sub> = (x<sup>2</sup> + y<sup>2</sup> − l<sub>1</sub><sup>2</sup> − l<sub>2</sub><sup>2</sup>) / (2 l<sub>1</sub> l<sub>2</sub>)<br>θ<sub>1</sub> = atan2(y, x) − atan2(l<sub>2</sub> sin θ<sub>2</sub>, l<sub>1</sub> + l<sub>2</sub> cos θ<sub>2</sub>)</div>
+    <p>看第一行你就明白三个性质从哪来了:</p>
+    <ul>
+      <li><strong>可能无解。</strong>如果右边算出来大于 1 或小于 −1,<code>cos θ<sub>2</sub></code> 不存在——目标点超出了臂展。机器人不是「不想去」,是<strong>物理上够不到</strong>。</li>
+      <li><strong>可能多解。</strong><code>θ<sub>2</sub></code> 有正负两支,对应「肘朝上」和「肘朝下」。这就是为什么真机常常突然「甩一下肘」——它在两个解之间跳变。工程上的修法是<strong>加约束</strong>:优先选离当前位形最近的那个解。</li>
+      <li><strong>可能解不动。</strong>臂完全伸直时(θ<sub>2</sub> = 0),末端再往外只能靠加力,而加力方向恰恰是它无法响应的方向。</li>
+    </ul>
+
+    <figure>
+      <svg viewBox="0 0 520 320" role="img" aria-label="两连杆臂的两个逆解分支,以及可达域与奇异姿态">
+        <circle cx="120" cy="240" r="150" class="s-grid" stroke-dasharray="4 6"/>
+        <text x="176" y="86" class="t mut" style="font-size:12px">可达域边界(够不到)</text>
+        <!-- 分支 1: 肘朝上 -->
+        <line x1="120" y1="240" x2="228" y2="168" class="s-acc" stroke-width="4" stroke-linecap="round"/>
+        <line x1="228" y1="168" x2="330" y2="220" class="s-acc" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="120" cy="240" r="5" class="s-filla"/>
+        <circle cx="228" cy="168" r="5" class="s-filla"/>
+        <circle cx="330" cy="220" r="5" class="s-teal"/>
+        <text x="150" y="196" class="t mono acc" style="font-size:12px">l1</text>
+        <text x="278" y="184" class="t mono acc" style="font-size:12px">l2</text>
+        <!-- 分支 2: 肘朝下 -->
+        <line x1="120" y1="240" x2="244" y2="286" class="s-teal" stroke-width="3" stroke-dasharray="6 5"/>
+        <line x1="244" y1="286" x2="330" y2="220" class="s-teal" stroke-width="3" stroke-dasharray="6 5"/>
+        <circle cx="244" cy="286" r="4" class="s-fillt"/>
+        <text x="236" y="304" class="t teal" style="font-size:11.5px">另一支解</text>
+        <!-- 目标点标注 -->
+        <text x="336" y="216" class="t acc" style="font-size:12.5px">目标点</text>
+        <!-- 奇异: 全伸展 -->
+        <line x1="120" y1="240" x2="270" y2="240" class="s-axis" stroke-width="3"/>
+        <text x="70" y="246" class="t mut" style="font-size:11.5px">θ2=0(奇异)</text>
+        <text x="20" y="40" class="t mono acc" style="font-size:12px">同一个目标点 → 两组关节角</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;同一只手要摸到同一个点,可以<b>肘朝上</b>,也可以<b>肘朝下</b>——这就是逆运动学的多解。虚线圆是臂展极限,出去就无解;两杆拉成一条直线的地方是<b>奇异</b>,在那个方向上你的关节速度需要无穷大才能维持末端速度。</figcaption>
+    </figure>
+    <p>试试 <a href="../sim/ik-2link.html">实验台:二连杆逆运动学</a>——拖动目标点出圆外看它变红,把目标拖到臂伸直的地方看关节角怎么突变。<strong>那一下突变,就是真机上「甩肘」的来源。</strong></p>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>雅可比:把速度和力都连起来</h2>
+    <p>FK 只说「在哪」,但控制需要「动多快」。关节速度 <code>q̇</code> 到末端速度 <code>ẋ</code> 的关系,是一个矩阵:</p>
+    <div class="formula">ẋ = J(q) · q̇　　　　τ = J<sup>T</sup>(q) · F</div>
+    <p>同一个 <code>J</code>,两件事:<strong>右边这行是力学上的镜像</strong>——你在末端施加的力 F,通过 <code>J<sup>T</sup></code> 变回每个关节该出的力矩。这意味着<span class="u">雅可比不是「运动学的附属品」,它同时也是力传递的核心</span>;第 3、4、5 课里所有「约束」「阻抗」「全身控制」都建立在它上面。</p>
+    <p>而奇异位形,恰好是 <code>J</code> 掉秩的地方:</p>
+    <ul>
+      <li><strong>运动上</strong>:某个方向的末端速度无法实现 → 求逆时除零,关节速度指令瞬间爆炸;</li>
+      <li><strong>力上</strong>:某个方向上你施加多大力,都传不到末端 → 「怎么使劲都推不动」。</li>
+    </ul>
+    <p>工程上的对策有三层,按顺序用:<strong>① 提前算 <code>det(J)</code> 或条件数,接近奇异就限速</strong>;<strong>② 用阻尼最小二乘(DLS)替代直接求逆</strong>,用一点点精度换掉无穷大;<strong>③ 在规划层就把奇异区标出来,不让轨迹进去</strong>。</p>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>正运动学永远有唯一答案,逆运动学可能无解(够不到)、多解(肘上/肘下)、在奇异处解不动——这三件事都是几何决定的,不是算法不好。</li>
+      <li>DH 表是机械与软件之间的契约,仿真和真机对不上时先核对它,再怀疑代码。</li>
+      <li>雅可比 <code>J</code> 同时管「速度怎么传」和「力怎么传」;它掉秩的地方就是奇异,处理手段是限速、阻尼求逆、规划绕开。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="2">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题</span>
+    <p>打开 <a href="../sim/ik-2link.html">ik-2link 实验台</a>,做三件事:<strong>① 把目标点拖到可达域边缘外</strong>,记下它给出的提示;<strong>② 把目标点往圆心里拖</strong>,看两个关节的弯折方向怎么变化(注意它不会随便乱跳——它选的是离当前姿态最近的那一支);<strong>③ 把目标拖到臂完全伸直的位置</strong>,看两杆是否共线。做完这三步,「无解 / 多解 / 奇异」就不再是三个抽象词。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课预告</div>
+      <div class="ti">第 3 课 · 要出多大力</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">运动学说「怎么动」,动力学说「凭什么动」。为什么同样抬一次手臂,慢抬和快抬需要的力矩差好几倍?为什么四足机器人站着不动,电机也一直在忙?下一课给出方程。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 2 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="lesson-03.html">下一课 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

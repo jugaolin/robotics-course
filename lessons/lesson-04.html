@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 让它按你想的动</title>
+<meta name="description" content="机器人控制:PID 三项的作用、超调与稳态误差、状态空间与 LQR 的权衡、MPC 的预测与约束、力控与阻抗控制。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 4 课 · 力与控制</p>
+    <h1>别追得太急,也别追得太软</h1>
+    <p class="lede">控制器要解决的事,本质是一个取舍:追得快,就会冲过头;追得稳,就会慢半拍。所有控制方法——PID、LQR、MPC——都只是对这个取舍的不同表达方式。</p>
+    <div class="meta">
+      <span>前置:第 2、3 课</span><span>深度:核心</span><span>KEYWORDS&nbsp;&nbsp;PID · LQR · MPC · 阻抗</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step here"><span class="n">03–04</span>力与控制</div>
+      <div class="step"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先看一个你肯定见过的画面</span>
+    <p>机械臂去抓杯子,手到位置了,但<strong>停不下来</strong>——过冲、回弹、来回晃两下才稳住。或者更惨:它一把抓住杯子,把杯子捏碎了。<strong>这两个现象其实是一个问题:你给的是「位置」,而世界给你的是「力和约束」。</strong></p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>PID:三个字母各管一件事</h2>
+    <p>误差 <code>e = 目标 − 当前</code>,输出是三项之和:</p>
+    <div class="formula">τ = Kp·e + Ki·∫e dt + Kd·(de/dt)</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>作用</th><th>调大了会怎样</th></tr></thead>
+        <tbody>
+          <tr><td>P 比例</td><td>误差越大,推得越狠。是主力</td><td>响应快,但会超调、振荡,甚至自激</td></tr>
+          <tr><td>I 积分</td><td>专门消灭「一直差一点」的稳态误差</td><td>消除误差更彻底,但会「攒劲」过头,造成大幅过冲</td></tr>
+          <tr><td>D 微分</td><td>看到误差在快速缩小,提前松油门(阻尼)</td><td>抑制超调,但会把噪声放大成抖动</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>三个高频事故,记住症状就能反查:</p>
+    <ul>
+      <li><strong>「一直差一点到不了位」</strong>→ 只有 P,缺少 I(重力或摩擦造成的恒定偏差)。</li>
+      <li><strong>「到位后突然冲过头」</strong>→ I 攒得太多,叫积分饱和(windup)。正解是给积分项设上下限,或者到位前先清零。</li>
+      <li><strong>「静止时高频抖动」</strong>→ D 项在放大编码器噪声。正解是滤波,或者降低 D、改用「速度反馈」。</li>
+    </ul>
+
+    <figure>
+      <svg viewBox="0 0 520 320" role="img" aria-label="阶跃响应对比:只有比例、加微分阻尼、加积分消稳态误差">
+        <line x1="60" y1="270" x2="496" y2="270" class="s-axis"/>
+        <line x1="60" y1="40" x2="60" y2="270" class="s-axis"/>
+        <line x1="60" y1="110" x2="496" y2="110" class="s-grid" stroke-dasharray="5 5"/>
+        <text x="440" y="100" class="t mut" style="font-size:11.5px">目标值</text>
+        <text x="14" y="60" class="t mut" style="font-size:12px">角度</text>
+        <text x="430" y="292" class="t mut" style="font-size:12px">时间</text>
+        <!-- P only: overshoot & oscillate -->
+        <path d="M60,270 C110,120 150,60 190,86 C220,105 230,140 250,152 C266,161 274,150 288,144 C300,139 306,146 316,152 C326,157 334,150 342,146 C350,143 356,148 364,152 C372,155 378,150 386,147" class="s-teal" stroke-width="2.6"/>
+        <text x="300" y="70" class="t teal" style="font-size:12px">只有 P:冲过头再振荡</text>
+        <!-- PD -->
+        <path d="M60,270 C120,190 150,130 200,116 C260,110 330,111 480,111" class="s-curve"/>
+        <text x="250" y="132" class="t acc" style="font-size:12px">加 D:贴上去,不超调</text>
+        <!-- PI: slow then creep -->
+        <path d="M60,270 C140,240 220,196 320,150 C390,124 450,112 496,111" class="s-ink" stroke-width="2" stroke-dasharray="7 5"/>
+        <text x="120" y="228" class="t mut" style="font-size:12px">只有 P 且带摩擦:永远差一点</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;同一个目标,三种调法。虚线是<b>目标值</b>;青线是只有比例项(快,但冲过头并来回振);实线加上了微分阻尼(贴着目标过去,不超调);长虚线是「只有 P 又有摩擦力」的情形——它会停在一个<b>永远差一点</b>的位置,那个差值只能靠积分项消掉。</figcaption>
+    </figure>
+    <p>去 <a href="../sim/pid.html">PID 实验台</a> 把这三条曲线自己复现一遍,再把「负载惯量」调大——你会发现原来调好的参数需要重新调。<strong>这就是为什么真机上换个夹爪就得重调一次。</strong></p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>LQR:把「权衡」写成代价函数</h2>
+    <p>PID 的痛点是<strong>三个参数互相牵扯,而且没有明确的物理目标</strong>。LQR 换了个思路:先写下你到底在乎什么——</p>
+    <div class="formula">min Σ ( x<sup>T</sup>Qx + u<sup>T</sup>Ru )　→　u = −Kx</div>
+    <p>读法:<strong>Q 和 R 是你自己的偏好</strong>。Q 写「状态偏离目标有多难受」,R 写「用力有多贵」。调 R 大一点,控制器就变「温柔」;调 Q 大一点,它就变「着急」。解出来的 K 是<strong>一次性算好的矩阵</strong>,运行时只是做一次矩阵乘法,极快。</p>
+    <p>和 PID 的关系值得说清:<strong>LQR 是「多输入多输出、有明确权衡、能处理耦合」的升级版 PID。</strong>它不是取代 PID,而是当你的系统变成「6 个关节一起管一个身体」的时候,PID 那种一个关节一个回路各调各的做法开始互相打架,这时 LQR 才真正发挥价值。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>MPC:会预判的那个</h2>
+    <p>LQR 只看「现在」。但机器人真正的问题是<strong>未来</strong>:我现在这一步踩下去,三步之后会不会摔?MPC 就是为此而生:每个控制周期都往后预测一小段,在预测范围内找一个最优的力序列,<span class="u">只执行第一步,然后重来</span>。</p>
+    <p>它的三个关键参数,决定了它能不能真机跑起来:</p>
+    <ul>
+      <li><strong>预测步长 × 步数 = 预测时域。</strong>太短看不到危险,太长算不完。</li>
+      <li><strong>约束。</strong>这是 MPC 相比 LQR 最大的价值:<strong>力矩上限、关节限位、摩擦锥,可以<b>硬写进</b>优化问题</strong>。它不会给你一个「物理上做不到」的答案。</li>
+      <li><strong>求解时间。</strong>必须小于一个控制周期,否则控制器本身就变成了延迟——而延迟是稳定性杀手。所以真机常做<strong>频率分层</strong>。</li>
+    </ul>
+    <p>典型的分层是这样的,从慢到快一层层往下:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>层</th><th>频率量级</th><th>干什么</th></tr></thead>
+        <tbody>
+          <tr><td>任务/步态规划</td><td>几 Hz</td><td>决定下一步踩哪、抓哪</td></tr>
+          <tr><td>MPC / 轨迹优化</td><td>几十 Hz</td><td>算整机的力与加速度,带约束</td></tr>
+          <tr><td>WBC / 全身控制</td><td>几百 Hz</td><td>把整机目标拆成每个关节的力矩,同时满足多条任务</td></tr>
+          <tr><td>关节 PD / 力矩环</td><td>1–10 kHz</td><td>真正驱动电机,补偿摩擦与间隙</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="hook teal">
+      <span class="k">最后补一块:力控与阻抗</span>
+      <p>抓杯子为什么会捏碎?因为<strong>位置控制的目标是「到位」,它不在乎路上有什么</strong>。碰到硬物时,它只会加大力直到到达目标位置。解法是把「位置」变成「弹簧」:<code>τ = K(x_des − x) + D(ẋ_des − ẋ)</code>。你不再命令它「必须到这」,而是命令它「像一根刚度 K 的弹簧一样推过去」——遇到阻挡时,它自然会退让。这就是<strong>阻抗控制</strong>,第 8 课展开。</p>
+    </div>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>P 负责快、I 负责准、D 负责稳;超调找 D、稳态误差找 I、抖动找滤波器。</li>
+      <li>LQR 把「你想要什么」写成 Q 和 R,换来一个运行时只需一次矩阵乘法的控制器;它的真正优势是处理多关节耦合。</li>
+      <li>MPC 的价值在约束和预测,代价是算力;真机必须做频率分层,让快的环足够快。位置控制遇硬物必然过力,阻抗控制才是「像手」的做法。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="4">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题</span>
+    <p>打开 <a href="../sim/pid.html">PID 实验台</a>,按顺序做四次,每次只改一个量:<strong>① Kp 从 1 拉到 10</strong>——看超调怎么出现;<strong>② 把 Kd 补上</strong>——看超调被压平;<strong>③ 关掉 Kd、加上 Ki,并给系统加一点摩擦</strong>——看稳态误差怎么被消掉,以及积分怎么「攒劲」造成二次过冲;<strong>④ 把负载惯量翻倍</strong>——用刚才最满意的那组参数,看它是否失效。第 ④ 步就是真机换夹爪后的现场重演。</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课预告</div>
+      <div class="ti">第 5 课 · 四条腿怎么不摔</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">现在你会控制一个关节、一个机械臂。真实难点是:整个身体都在动,只有几个脚尖接触地面,还得一边走一边保持不倒。这需要一张「相位表」和一条「稳定判据」。</p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 4 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="lesson-05.html">下一课 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

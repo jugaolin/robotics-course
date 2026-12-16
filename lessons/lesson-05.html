@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课 · 四条腿怎么不摔</title>
+<meta name="description" content="足式机器人:步态与相位、占空比、质心动力学、ZMP 稳定判据、落脚点规划与全身控制。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="index.html">课程</a>
+    <a href="../framework.html">全景框架</a>
+    <a href="../syllabus.html">课程表</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">第 5 课 · 整机系统</p>
+    <h1>只有几只脚在地上</h1>
+    <p class="lede">轮子机器人从不担心摔倒——它一直贴着地。足式机器人在大部分时间里,身体悬空、只有两三个点接触地面,还要在运动中保持平衡。这一课讲的就是:靠什么节奏、靠什么判据。</p>
+    <div class="meta">
+      <span>前置:第 2、3、4 课</span><span>深度:进阶</span><span>KEYWORDS&nbsp;&nbsp;步态 · ZMP · 落脚点 · WBC</span>
+    </div>
+
+    <div class="map" aria-label="本课在课程里的位置">
+      <div class="step"><span class="n">01–02</span>数学:变换 / 运动学</div>
+      <div class="step"><span class="n">03–04</span>力与控制</div>
+      <div class="step here"><span class="n">05–06</span>整机:步态 / 学习</div>
+      <div class="step"><span class="n">07–08</span>感知 / 操作</div>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">先看一个反直觉的事实</span>
+    <p>四足机器人小跑(trot)的时候,<strong>有一半时间是「对角两条腿」同时落地</strong>,另一半时间是四条腿全在空中——严格来说,它是<strong>连续跳跃</strong>的,不是「走路」。它靠的不是「一直站稳」,而是<strong>用不停的小失衡换取速度</strong>。所以「稳定」在足式里不是一个静态状态,而是一种持续修正的过程。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>步态:一张相位表</h2>
+    <p>任何步态,本质上就是给四条腿各指定一个「什么时候抬、什么时候踩」的周期函数。两个参数就足以描述大部分:</p>
+    <ul>
+      <li><strong>步频(周期 T):</strong>多久循环一次。步频高走得快,但对电机的响应要求也高。</li>
+      <li><strong>占空比(duty factor):</strong>一个周期里,每条腿<b>落地时间所占比例</b>。0.75 表示「75% 时间踩地,25% 时间在空中」。</li>
+    </ul>
+    <p>把它们组合起来,就得到了几种常见步态。关键看<strong>同一时刻有几条腿在地上</strong>:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>步态</th><th>落地腿数</th><th>特点</th></tr></thead>
+        <tbody>
+          <tr><td>walk</td><td>3(占空比 ≈ 0.75)</td><td>最稳,总有三点支撑;慢,但能走极窄地形</td></tr>
+          <tr><td>trot</td><td>2(对角,占空比 ≈ 0.5)</td><td>最常用;效率高、控制简单,但需要动态平衡</td></tr>
+          <tr><td>pace</td><td>2(同侧)</td><td>会产生左右摇摆,通常不如 trot</td></tr>
+          <tr><td>bound</td><td>2(前后)</td><td>快;俯仰波动大,像奔跑</td></tr>
+          <tr><td>gallop</td><td>1–2</td><td>最快;有腾空相,控制最难</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="trot 与 walk 的相位表:四条腿在时间轴上的支撑相与摆动相">
+        <text x="20" y="26" class="t mono acc" style="font-size:12px">TROT · 对角同相,同时只有 2 条腿支撑</text>
+        <text x="86" y="52" class="t" style="font-size:12px">LF</text><text x="86" y="76" class="t" style="font-size:12px">RF</text>
+        <text x="86" y="100" class="t" style="font-size:12px">LH</text><text x="86" y="124" class="t" style="font-size:12px">RH</text>
+        <g>
+          <rect x="120" y="40" width="130" height="16" rx="4" class="s-fillt"/><rect x="250" y="40" width="130" height="16" rx="4" class="s-fillsoft"/>
+          <rect x="120" y="64" width="130" height="16" rx="4" class="s-fillsoft"/><rect x="250" y="64" width="130" height="16" rx="4" class="s-fillt"/>
+          <rect x="120" y="88" width="130" height="16" rx="4" class="s-fillsoft"/><rect x="250" y="88" width="130" height="16" rx="4" class="s-fillt"/>
+          <rect x="120" y="112" width="130" height="16" rx="4" class="s-fillt"/><rect x="250" y="112" width="130" height="16" rx="4" class="s-fillsoft"/>
+        </g>
+        <text x="396" y="52" class="t mut" style="font-size:10.5px">实色=支撑</text>
+        <text x="396" y="72" class="t mut" style="font-size:10.5px">浅色=摆动</text>
+        <line x1="120" y1="140" x2="380" y2="140" class="s-axis"/>
+        <text x="120" y="156" class="t mut" style="font-size:11px">一个周期 T</text>
+
+        <text x="20" y="192" class="t mono teal" style="font-size:12px">WALK · 错相 1/4 周期,始终 3 条腿支撑</text>
+        <text x="86" y="216" class="t" style="font-size:12px">LF</text><text x="86" y="240" class="t" style="font-size:12px">RF</text>
+        <text x="86" y="264" class="t" style="font-size:12px">LH</text><text x="86" y="288" class="t" style="font-size:12px">RH</text>
+        <g>
+          <rect x="120" y="204" width="195" height="16" rx="4" class="s-fillt"/><rect x="315" y="204" width="65" height="16" rx="4" class="s-fillsoft"/>
+          <rect x="185" y="228" width="195" height="16" rx="4" class="s-fillt"/><rect x="380" y="228" width="65" height="16" rx="4" class="s-fillsoft" opacity=".5"/>
+          <rect x="120" y="252" width="65" height="16" rx="4" class="s-fillsoft"/><rect x="185" y="252" width="195" height="16" rx="4" class="s-fillt"/>
+          <rect x="120" y="276" width="130" height="16" rx="4" class="s-fillt"/><rect x="250" y="276" width="65" height="16" rx="4" class="s-fillsoft"/><rect x="315" y="276" width="65" height="16" rx="4" class="s-fillt"/>
+        </g>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;两种步态的相位表。trot 里 LF 与 RH 同时落地,所以任何时候都只有<b>对角两条腿</b>在支撑,身体在两条腿之间「荡秋千」;walk 把四条腿错开 1/4 周期,于是始终有<b>三条腿</b>着地,慢但稳。图里这些条块,在代码里就是参数表。</figcaption>
+    </figure>
+    <p>动手把玩:<a href="../sim/gait.html">步态相位实验台</a>——调占空比到 0.75 看它自己变成 walk,调回 0.5 又变回 trot。你会直观看到「支撑腿数」这个数字怎么跳。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>稳定判据:重心要落在哪</h2>
+    <p>要判断「它此刻会不会倒」,最经典的工具是 <strong>ZMP(零力矩点)</strong>:地面反力合力的作用点。判据很朴素:</p>
+    <div class="formula">ZMP 落在支撑多边形内　→　不会翻倒</div>
+    <p>支撑多边形就是<strong>当前所有着地脚围成的凸多边形</strong>。三条腿着地时是个三角形,两条腿时就退化成一条线——<span class="u">一条线上「内部」几乎没有余量,所以 trot 天然得靠动态调节</span>。</p>
+    <p>这里有个初学者最容易混的点:<strong>ZMP 和重心投影点不是一回事</strong>。当机器人有加速度时,ZMP 会往「惯性力方向」偏:</p>
+    <div class="formula">ZMP ≈ 重心投影 − (重心高度 / g) × 重心加速度</div>
+    <p>读法:你想让身体往前加速,就得让 ZMP <strong>往前挪</strong>,也就是<strong>先蹬地</strong>。这正是「走路要提前发力」的物理原因,也解释了为什么原地静态站立很稳、一旦快走就需要预测。</p>
+
+    <figure>
+      <svg viewBox="0 0 520 300" role="img" aria-label="ZMP 与支撑多边形:三条腿着地时的三角形,以及 ZMP 偏出多边形的翻倒情形">
+        <!-- 支撑三角形 -->
+        <polygon points="150,240 300,120 400,250" class="s-filltsoft" stroke="var(--teal)" stroke-width="2"/>
+        <text x="210" y="246" class="t teal" style="font-size:12px">支撑多边形</text>
+        <circle cx="150" cy="240" r="6" class="s-ink"/><circle cx="300" cy="120" r="6" class="s-ink"/><circle cx="400" cy="250" r="6" class="s-ink"/>
+        <text x="126" y="264" class="t mut" style="font-size:11px">LH</text><text x="292" y="108" class="t mut" style="font-size:11px">RF</text><text x="404" y="268" class="t mut" style="font-size:11px">RH</text>
+        <!-- ZMP 在内 -->
+        <circle cx="286" cy="204" r="7" class="s-filla"/>
+        <text x="298" y="208" class="t acc" style="font-size:12px">ZMP 在内部 → 稳</text>
+        <!-- 重心与重力线 -->
+        <line x1="286" y1="60" x2="286" y2="204" class="s-acc s-dash" stroke-width="2"/>
+        <circle cx="286" cy="56" r="13" class="s-fillsurface" stroke="var(--ink)" stroke-width="2"/>
+        <text x="306" y="52" class="t" style="font-size:12px">重心</text>
+        <!-- 偏出情形 -->
+        <line x1="150" y1="240" x2="300" y2="120" class="s-acc" stroke-width="1.6" stroke-dasharray="4 4"/>
+        <circle cx="126" cy="150" r="7" class="s-fillmut"/>
+        <text x="20" y="140" class="t mut" style="font-size:11.5px">ZMP 偏出 →</text>
+        <text x="20" y="158" class="t mut" style="font-size:11.5px">绕边翻倒</text>
+        <!-- 倾斜的身体 -->
+        <g transform="rotate(-18 126 110)"><rect x="96" y="90" width="60" height="24" rx="6" class="s-fillpaper" stroke="var(--muted)" stroke-width="1.6"/></g>
+      </svg>
+      <figcaption><span class="figtag">图 2 · 原创重绘</span> &nbsp;三个着地脚围成一个三角形 = 支撑多边形。ZMP 落在里面,地面就能给出「扶正」的力矩;一旦 ZMP 越出某条边,身体就会绕那条边翻过去。<b>动态行走时,你其实是在主动把 ZMP 往想走的方向「推」</b>,而不是一直把它留在最中间。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>落脚点:你能救回来的唯一机会</h2>
+    <p>当身体已经开始往前倒,你还有两个手段:<strong>① 摆动腿赶紧落地接住(落脚点)</strong>;<strong>② 用支撑腿蹬地产生纠正加速度(接触力)</strong>。而落脚点更关键,因为它一旦踩下去就改不了了。</p>
+    <p>于是就有一门专门的技术:<strong>落脚点规划</strong>。判据来自「捕获点(capture point)」:身体以某个速度 v 前进时,<strong>脚要落在多远处才能刚好停下来</strong>。太近会继续往前冲,太远会反向冲。这就是「踩到刚好接住自己」的那一瞬。</p>
+    <p>再往上就是<strong>全身控制(WBC)</strong>:把「保持平衡」「脚按计划落地」「手保持某个姿态」「力矩不超限」全部写成一个带约束的优化问题,一次性解出所有关节的力矩。它是「任务优先级」的机器实现——高优先级任务(不摔)先满足,剩下的自由度才分给低优先级任务(手别乱晃)。</p>
+    <div class="hook teal">
+      <span class="k">两条路线的分岔口</span>
+      <p>到这里你看到了<strong>模型路线</strong>的完整链条:相位表 → ZMP/捕获点 → 落脚规划 → MPC → WBC。它的每一步都能解释。<strong>下一课是另一条路:不写这些,直接让神经网络从「摔倒的惩罚」里自己学会走。</strong>两条路线孰优孰劣,取决于你要的是可解释性,还是复杂地形下的鲁棒性。</p>
+    </div>
+  </section>
+
+  <div class="take">
+    <h2>一课一收:你现在能说的三句话</h2>
+    <ol>
+      <li>步态就是一张相位表:步频决定多快,占空比决定「同时几条腿在地上」;walk=3 条,trot=2 条对角。</li>
+      <li>稳不稳看 ZMP 有没有落在支撑多边形内;有加速度时 ZMP 会偏,所以要「先蹬地、再往前」。</li>
+      <li>身体开始倒时,落脚点是你最好的救命手段;WBC 把平衡、跟踪、限幅写成一个优化问题,按优先级分配自由度。</li>
+    </ol>
+    <div class="btn-row"><button class="done-btn" data-done-btn="5">标记为读完</button></div>
+  </div>
+
+  <div class="quiz">
+    <span class="k">动手验证题</span>
+    <p>在 <a href="../sim/gait.html">gait 实验台</a> 上完成三个任务:<strong>① 把占空比从 0.5 拉到 0.85</strong>,观察「同时着地腿数」从 2 变到 3 的临界点在哪;<strong>② 保持 trot,把步频提高一倍</strong>,想想电机的加速度需求会变成几倍;<strong>③ 找一种「同一时刻只有 1 条腿着地」的参数组合</strong>,然后回答:这种步态为什么需要腾空相控制?</p>
+  </div>
+
+  <div class="next">
+    <span class="arrow">→</span>
+    <div>
+      <div class="lbl">下一课预告</div>
+      <div class="ti">第 6 课 · 让它自己学会走</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px">不写相位表、不推 ZMP,只告诉它「往前走、别摔」,让它自己找出一套腿部动作。这条路能走通,但有一个前提容易被忽略:<strong>你在仿真里信的那套物理,在真机上一半是假的。</strong></p>
+    </div>
+  </div>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　第 5 课 / 共 8 课</p>
+    <p>本页为个人学习讲义,插图按概念原创重绘。&nbsp;<a href="index.html">← 回目录</a>　<a href="lesson-06.html">下一课 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

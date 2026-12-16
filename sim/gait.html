@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验台 · 步态相位</title>
+<meta name="description" content="调步频与占空比,看四足机器人 trot/walk/pace/bound 的相位表、同时着地腿数与落脚节奏。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="../lessons/">课程</a>
+    <a href="../lessons/lesson-05.html">第 5 课</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">实验台 · 第 5 课</p>
+    <h1>步态相位</h1>
+    <p class="lede">四条腿,一张相位表。调占空比看「同时几条腿在地上」怎么变,调步频看它们多快循环一次。</p>
+    <div class="meta"><span>实时动画</span><span>4 种步态</span><span>对应第 5 课</span></div>
+  </header>
+
+  <div class="demo">
+    <canvas id="cv" aria-label="四足步态相位动画"></canvas>
+    <div class="ctrl">
+      <label>步频 f <b data-out="freq"></b><input id="freq" type="range" min="0.3" max="3" step="0.1" value="1.2"></label>
+      <label>占空比 <b data-out="duty"></b><input id="duty" type="range" min="0.3" max="0.95" step="0.05" value="0.5"></label>
+    </div>
+    <div class="btn-row">
+      <button id="b-trot">trot(对角)</button>
+      <button id="b-walk">walk(错相 1/4)</button>
+      <button id="b-pace">pace(同侧)</button>
+      <button id="b-bound">bound(前后)</button>
+    </div>
+    <div class="readout" id="ro"></div>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>图里画的是什么</h2>
+    <ul>
+      <li><strong>上半部分:相位条。</strong>每一行是一条腿,<b>实色 = 支撑相(脚在地上)</b>,浅色 = 摆动相(腿在空中)。竖线是当前时刻,它在跑。</li>
+      <li><strong>下半部分:着地腿数。</strong>这是整张图最该盯的地方——<b>它等于「此刻有几条腿在支撑身体」</b>。数值为 2 时,你只能靠动态平衡;为 3 时,支撑多边形还是个三角形,稳得多。</li>
+      <li><strong>右侧:俯视图。</strong>小黑点是脚,实心表示着地。摆动腿把脚往前送,支撑腿把身体往后推——一送一推,身体就前进了。</li>
+    </ul>
+    <p>几个可以自己发现的结论:</p>
+    <ul>
+      <li>把占空比拉到 <b>0.75 以上</b>,trot 会自动变成「至少 3 条腿着地」——这就是 walk 的本质。</li>
+      <li>占空比 <b>低于 0.5</b> 时会出现「所有腿都在空中」的瞬间,那就是腾空相(bound/gallop 的特征)。</li>
+      <li>步频提高到 2 倍,同样的动作要在<b>一半时间</b>内完成,关节加速度需求大约变成 4 倍(加速度 ∝ 频率<sup>2</sup>)。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>背后就是一张偏移表</h2>
+    <div class="formula">相位i(t) = (f·t + offseti) mod 1　→　相位i &lt; duty ? 支撑 : 摆动<br>trot: [0, 0.5, 0.5, 0]　walk: [0, 0.5, 0.75, 0.25]<br>pace: [0, 0.5, 0, 0.5]　bound: [0, 0, 0.5, 0.5]</div>
+    <p>顺序是 <b>LF、RF、LH、RH</b>(左前、右前、左后、右后)。<span class="u">整台机器人的行走节奏,压缩起来就是这一行数字</span>——所以调步态本质上是在调这张表,而不是调某个算法。</p>
+  </section>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　实验台 03</p>
+    <p><a href="../lessons/lesson-05.html">← 回第 5 课</a>　<a href="../lessons/lesson-06.html">第 6 课:强化学习 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+(function(){
+  var cv = document.getElementById('cv');
+  var st = Lab.stage(cv, 1.0);
+  var C = Lab.colors();
+  var LEGS = ['LF', 'RF', 'LH', 'RH'];
+  var OFFS = [0, 0.5, 0.5, 0];
+  var P = { freq: 1.2, duty: 0.5 };
+  var phase = 0, last = 0;
+
+  function frac(x) { return x - Math.floor(x); }
+
+  // 脚在机体系的位置：支撑相线性后移，摆动相快速前摆
+  function footOffset(p) {
+    var A = 1; // 归一化步幅
+    if (p < P.duty) {
+      var s = p / P.duty;              // 0→1 支撑推进
+      return A * (0.5 - s);
+    } else {
+      var s = (p - P.duty) / (1 - P.duty);
+      var e = s * s * (3 - 2 * s);     // 平滑
+      return A * (-0.5 + e);
+    }
+  }
+
+  function stanceCount(t) {
+    var n = 0;
+    for (var i = 0; i < 4; i++) if (frac(P.freq * t + OFFS[i]) < P.duty) n++;
+    return n;
+  }
+
+  function draw() {
+    var w = st.w, h = st.h, ctx = st.ctx;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+
+    var x0 = 44, x1 = w - 12, barH = 12, gap = 21, top = 22;
+    // 相位条
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    for (var i = 0; i < 4; i++) {
+      var y = top + i * gap;
+      ctx.fillStyle = C.muted;
+      ctx.fillText(LEGS[i], 18, y + barH - 2);
+      ctx.strokeStyle = C.hair; ctx.lineWidth = 1;
+      ctx.strokeRect(x0, y, x1 - x0, barH);
+      var d = P.duty * (x1 - x0);
+      var startX = x0 + OFFS[i] * (x1 - x0);
+      var endX = startX + d;
+      ctx.fillStyle = C.teal;
+      ctx.fillRect(startX, y, Math.min(d, x1 - startX), barH);
+      if (endX > x1) ctx.fillRect(x0, y, endX - x1, barH);   // 环绕
+    }
+    // 游标
+    var px = x0 + frac(phase) * (x1 - x0);
+    ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(px, top - 7); ctx.lineTo(px, top + 4 * gap - 6); ctx.stroke();
+
+    // 着地腿数随时间（0–4）
+    var yTop = top + 4 * gap + 20, hh = 44, yBase = yTop + hh;
+    ctx.fillStyle = C.muted; ctx.font = '11px "Noto Sans SC", sans-serif';
+    ctx.fillText('着地腿数 0–4', 8, yTop - 6);
+    var N = 120, bw = (x1 - x0) / N;
+    for (var k = 0; k < N; k++) {
+      var tt = k / N / P.freq;
+      var c = stanceCount(tt);
+      ctx.fillStyle = c >= 3 ? C.tealSoft : (c === 2 ? C.accentSoft : C.hair);
+      ctx.fillRect(x0 + k * bw, yBase - c * (hh / 4), bw + 0.6, c * (hh / 4));
+    }
+    ctx.strokeStyle = C.hair; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, yBase); ctx.lineTo(x1, yBase); ctx.stroke();
+    // 当前时刻竖线
+    ctx.strokeStyle = C.accent; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.6;
+    ctx.beginPath(); ctx.moveTo(px, yTop); ctx.lineTo(px, yBase); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 俯视图（整宽，居中）
+    var bw2 = Math.min(w * 0.46, 150), bh2 = 62;
+    var cx = w * 0.5, cy = yBase + 24 + bh2 / 2;
+    ctx.fillStyle = C.muted; ctx.font = '10.5px "Noto Sans SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('俯视:实心 = 着地,空心 = 摆动', w * 0.5, yBase + 18);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+    ctx.strokeRect(cx - bw2 / 2, cy - bh2 / 2, bw2, bh2);
+    var spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]];  // LF RF LH RH
+    ctx.textAlign = 'center';
+    for (var j = 0; j < 4; j++) {
+      var p = frac(phase + OFFS[j]);
+      var stance = p < P.duty;
+      var fo = footOffset(p) * (bw2 * 0.24);
+      var fx = cx + spots[j][0] * (bw2 * 0.32) + fo;
+      var fy = cy + spots[j][1] * (bh2 * 0.30);
+      ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, 7);
+      if (stance) { ctx.fillStyle = C.teal; ctx.fill(); }
+      else { ctx.strokeStyle = C.teal; ctx.lineWidth = 1.6; ctx.stroke(); }
+      ctx.fillStyle = stance ? C.teal : C.muted;
+      ctx.font = '9.5px "JetBrains Mono", monospace';
+      ctx.fillText(LEGS[j], fx, fy + 17);
+    }
+    ctx.textAlign = 'left';
+
+    var curStance = stanceCount(phase / P.freq);
+    var ro = document.getElementById('ro');
+    var name = Math.abs(P.duty - 0.5) < 0.03 ? '接近 trot/bound 型(半数时间 2 腿支撑)'
+      : P.duty >= 0.72 ? '接近 walk(多数时间 ≥3 腿支撑)'
+      : P.duty <= 0.45 ? '有腾空相:所有腿可能同时离地' : '混合';
+    ro.innerHTML = '当前着地腿数 <b>' + curStance + ' / 4</b>　周期 <b>' + (1 / P.freq).toFixed(2) + ' s</b>' +
+      '　支撑时长 <b>' + (P.duty / P.freq).toFixed(2) + ' s</b><br>步态性质:<b>' + name + '</b>';
+  }
+
+  function loop(ts) {
+    if (!last) last = ts;
+    var dt = Math.min((ts - last) / 1000, 0.05);
+    last = ts;
+    if (document.documentElement.getAttribute('data-anim') !== 'off') phase = frac(phase + dt * P.freq);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  Lab.onResize = Lab.onResize || [];
+  Lab.onResize.push(draw);
+
+  document.getElementById('freq').addEventListener('input', function (e) { P.freq = +e.target.value; draw(); });
+  document.getElementById('duty').addEventListener('input', function (e) { P.duty = +e.target.value; draw(); });
+  Lab.range('freq', function (v) { return (+v).toFixed(1) + ' Hz'; });
+  Lab.range('duty', function (v) { return (+v).toFixed(2); });
+
+  function preset(offs, duty) {
+    OFFS = offs;
+    P.duty = duty;
+    document.getElementById('duty').value = duty;
+    document.querySelector('[data-out="duty"]').textContent = duty.toFixed(2);
+    phase = 0;
+    draw();
+  }
+  document.getElementById('b-trot').addEventListener('click', function () { preset([0, 0.5, 0.5, 0], 0.5); });
+  document.getElementById('b-walk').addEventListener('click', function () { preset([0, 0.5, 0.75, 0.25], 0.8); });
+  document.getElementById('b-pace').addEventListener('click', function () { preset([0, 0.5, 0, 0.5], 0.5); });
+  document.getElementById('b-bound').addEventListener('click', function () { preset([0, 0, 0.5, 0.5], 0.4); });
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

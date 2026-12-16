@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验台 · PID 阶跃响应</title>
+<meta name="description" content="调 Kp/Ki/Kd、负载惯量与摩擦,实时看阶跃响应的超调、振荡与稳态误差。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="../index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="../index.html">首页</a>
+    <a href="../lessons/">课程</a>
+    <a href="../lessons/lesson-04.html">第 4 课</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">实验台 · 第 4 课</p>
+    <h1>PID 阶跃响应</h1>
+    <p class="lede">一个带惯量、阻尼、库仑摩擦和力矩上限的关节,要转到 1 rad。调三个增益看曲线怎么变——再改负载,看调好的参数如何失效。</p>
+    <div class="meta"><span>实时仿真</span><span>4 个预设</span><span>对应第 4 课</span></div>
+  </header>
+
+  <div class="demo">
+    <canvas id="cv" aria-label="阶跃响应曲线"></canvas>
+    <div class="ctrl">
+      <label>Kp 比例 <b data-out="kp"></b><input id="kp" type="range" min="0" max="20" step="0.2" value="6"></label>
+      <label>Kd 微分 <b data-out="kd"></b><input id="kd" type="range" min="0" max="3" step="0.02" value="2.4"></label>
+      <label>Ki 积分 <b data-out="ki"></b><input id="ki" type="range" min="0" max="20" step="0.2" value="0"></label>
+      <label>负载惯量 J <b data-out="j"></b><input id="j" type="range" min="0.2" max="3" step="0.05" value="1"></label>
+      <label>阻尼 b <b data-out="b"></b><input id="b" type="range" min="0" max="2" step="0.05" value="0.4"></label>
+      <label>库仑摩擦 <b data-out="fr"></b><input id="fr" type="range" min="0" max="2" step="0.05" value="1.2"></label>
+      <label class="full">力矩上限 τmax <b data-out="um"></b><input id="um" type="range" min="2" max="40" step="1" value="20"></label>
+    </div>
+    <div class="btn-row">
+      <button id="p1">只有 P</button>
+      <button id="p2">P + D</button>
+      <button id="p3">P + I(消稳态误差)</button>
+      <button id="p4">负载翻倍(同一组参数)</button>
+    </div>
+    <div class="readout" id="ro"></div>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>怎么玩</h2>
+    <ul>
+      <li><strong>先把 Ki 归零,只加 Kp</strong>:注意超调和来回振。把 Kp 继续加大,振得更凶——直到它开始「打嗝」(撞力矩上限)。</li>
+      <li><strong>补上 Kd</strong>:振荡被抹平,但注意 <b>Kd 太大时曲线会出现细碎锯齿</b>——那是微分在放大噪声,真机上就是「静止抖动」。</li>
+      <li><strong>留着库仑摩擦,开 Ki</strong>:先看到「永远差一点」(稳态误差),再看到积分项把误差补掉;但积分会「攒劲」,补过头时有二次过冲。</li>
+      <li><strong>点「负载翻倍」</strong>:同一组参数直接变差。这就是换夹爪、加负载之后必须重调的原因。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>被控对象是什么</h2>
+    <div class="formula">J·θ̈ = τ − b·θ̇ − f_c·sign(θ̇)　,　|τ| ≤ τmax<br>τ = Kp·e + Ki·∫e dt + Kd·ė</div>
+    <p>这就是第 3 课那个方程的极简版:J 是惯量(M),b 是阻尼(线性摩擦),f_c 是库仑摩擦(非线性,静止时最讨厌)。<strong>它没有传感器噪声、没有延迟</strong>——真机的两种麻烦,这里都没建模。这一点很重要:<b>此处调好的参数,搬到真机通常还要再收一点增益。</b></p>
+  </section>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　实验台 02</p>
+    <p><a href="../lessons/lesson-04.html">← 回第 4 课</a>　<a href="gait.html">下一个实验台:步态 →</a></p>
+  </footer>
+</div>
+
+<script src="../assets/anim-toggle.js"></script>
+<script src="../assets/lab.js"></script>
+<script>
+(function(){
+  var cv = document.getElementById('cv');
+  var st = Lab.stage(cv, 0.62);
+  var C = Lab.colors();
+  var P = { kp: 6, kd: 2.4, ki: 0, j: 1, b: 0.4, fr: 1.2, um: 20 };
+  var T = 3.0, DT = 0.002, TARGET = 1;
+  var hist = [], metrics = {};
+
+  function simulate() {
+    var th = 0, w = 0, I = 0, t = 0;
+    hist = [];
+    var peak = 0, settle = -1, crossed = null;
+    for (t = 0; t <= T; t += DT) {
+      var e = TARGET - th;
+      var u = P.kp * e + P.ki * I + P.kd * (0 - w);
+      // 条件积分（抗饱和）：只在接近目标时累积，避免「攒劲」造成巨大过冲
+      if (Math.abs(e) < 0.25) I = Math.max(-1, Math.min(1, I + e * DT));
+      if (P.ki === 0) I = 0;
+      if (u > P.um) u = P.um; if (u < -P.um) u = -P.um;
+      var tau = u - P.b * w - (Math.abs(w) > 1e-3 ? P.fr * Math.sign(w) : (Math.abs(u) > P.fr ? P.fr * Math.sign(u) : u));
+      w += (tau / P.j) * DT;
+      th += w * DT;
+      hist.push({ t: t, th: th });
+      if (th > peak) peak = th;
+      if (crossed === null && th >= 0.95 * TARGET) crossed = t;
+    }
+    var final = hist[hist.length - 1].th;
+    metrics = {
+      peak: peak, overshoot: Math.max(0, (peak - TARGET) * 100),
+      err: TARGET - final, rise: crossed
+    };
+  }
+
+  function draw() {
+    var w = st.w, h = st.h, ctx = st.ctx;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, w, h);
+    var L = 46, R = 14, TP = 18, B = 34;
+    var x0 = L, x1 = w - R, y0 = TP, y1 = h - B;
+    var yMax = 1.6;
+
+    function X(t) { return x0 + (t / T) * (x1 - x0); }
+    function Y(v) { return y1 - (v / yMax) * (y1 - y0); }
+
+    ctx.strokeStyle = C.hair; ctx.lineWidth = 1;
+    for (var v = 0.2; v <= 1.6; v += 0.4) {
+      ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x1, Y(v)); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillText(v.toFixed(1), 10, Y(v) + 3);
+    }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.stroke();
+
+    // 目标
+    ctx.strokeStyle = C.hair; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, Y(TARGET)); ctx.lineTo(x1, Y(TARGET)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.muted; ctx.font = '10.5px "Noto Sans SC", sans-serif';
+    ctx.fillText('目标 1.0', x1 - 56, Y(TARGET) - 6);
+    ctx.fillText('时间 0 → 3 s', x1 - 92, h - 12);
+
+    // 曲线
+    ctx.strokeStyle = C.accent; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    hist.forEach(function (p, i) {
+      var px = X(p.t), py = Y(Math.min(p.th, yMax));
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    });
+    ctx.stroke();
+
+    // 峰值标记
+    if (metrics.overshoot > 0.3) {
+      ctx.fillStyle = C.teal;
+      ctx.beginPath(); ctx.arc(X(0.999) , Y(Math.min(metrics.peak, yMax)), 4, 0, 7); ctx.fill();
+      ctx.font = '10.5px "JetBrains Mono", monospace';
+      ctx.fillText('峰值 ' + metrics.peak.toFixed(2), x0 + 58, y0 + 14);
+    }
+
+    var ro = document.getElementById('ro');
+    var verdict = metrics.overshoot > 15 ? '超调明显:补 Kd 或降 Kp'
+      : Math.abs(metrics.err) > 0.03 ? '有稳态误差(库仑摩擦卡住了):需要 I'
+      : metrics.rise === null ? '太慢或推不动:加大 Kp / τmax'
+      : '姿态稳定';
+    ro.innerHTML =
+      '超调 <b>' + metrics.overshoot.toFixed(1) + '%</b>　稳态误差 <b>' + metrics.err.toFixed(3) + '</b>' +
+      '　上升时间(95%) <b>' + (metrics.rise === null ? '> 3 s' : metrics.rise.toFixed(2) + ' s') + '</b><br>' +
+      '诊断:<b>' + verdict + '</b>';
+  }
+
+  ['kp','kd','ki','j','b','fr','um'].forEach(function (k) {
+    var el = document.getElementById(k);
+    el.addEventListener('input', function () {
+      P[k] = +el.value;
+      if (k === 'um') P.um = +el.value;
+      simulate(); draw();
+    });
+    Lab.range(k, function (v) { return (+v).toFixed(k === 'um' ? 0 : 2); });
+  });
+
+  function setPreset(o) {
+    Object.keys(o).forEach(function (k) { P[k] = o[k]; document.getElementById(k).value = o[k]; });
+    ['kp','kd','ki','j','b','fr','um'].forEach(function (k) {
+      var out = document.querySelector('[data-out="' + k + '"]');
+      if (out) out.textContent = (+document.getElementById(k).value).toFixed(k === 'um' ? 0 : 2);
+    });
+    simulate(); draw();
+  }
+  document.getElementById('p1').addEventListener('click', function () { setPreset({ kp: 6, kd: 0, ki: 0, fr: 1.2, j: 1 }); });
+  document.getElementById('p2').addEventListener('click', function () { setPreset({ kp: 6, kd: 2.4, ki: 0, fr: 1.2, j: 1 }); });
+  document.getElementById('p3').addEventListener('click', function () { setPreset({ kp: 6, kd: 2.4, ki: 12, fr: 1.2, j: 1 }); });
+  document.getElementById('p4').addEventListener('click', function () { setPreset({ kp: 6, kd: 2.4, ki: 12, fr: 1.2, j: 2.6 }); });
+
+  Lab.onResize = Lab.onResize || [];
+  Lab.onResize.push(draw);
+  simulate(); draw();
+})();
+</script>
+</body>
+</html>
