@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技术演变 · 星星人讲机器人</title>
+<meta name="description" content="机器人行业技术演变时间线、当下主流技术版图,以及按层分类的专业名词表:从可编程机械臂到 VLA 与具身智能。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="nav"><div class="nav-in">
+  <a class="brand" href="index.html">星星人<span class="dot">·</span>讲机器人</a>
+  <div class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="lessons/">课程</a>
+    <a href="framework.html">全景框架</a>
+    <a href="syllabus.html">课程表</a>
+    <a href="evolution.html" class="active">演变史</a>
+  </div>
+  <button class="anim-toggle" id="animToggle" aria-label="切换动画">开启动画</button>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">技术演变 · 专业名词</p>
+    <h1>机器人,怎么走到今天</h1>
+    <p class="lede">一条时间线看完六十多年的演变,一张版图看清现在的主流技术,一份按层分类的名词表解决「这个热词到底属于哪一层」。历史不用背年份——记住每一次跃迁换掉了哪一层就够了。</p>
+    <div class="meta">
+      <span>6 段时期</span><span>7 个技术层</span><span>50+ 名词,带对应课</span>
+    </div>
+  </header>
+
+  <div class="hook">
+    <span class="k">读历史的方法</span>
+    <p>机器人每一次大跃迁,都是<strong>某一层被换掉了</strong>:可编程机械臂换掉了「手」,移动机器人加了「感知」,强化学习换了「控制」,基础模型正在换「智能」。所以看历史别背年份,<strong>把每个新词安回它应该待的那一层</strong>。</p>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span>一条时间线:六段时期,四次跃迁</h2>
+
+    <figure>
+      <svg viewBox="0 0 520 160" role="img" aria-label="机器人技术四次跃迁:可编程、移动、学习、基础模型">
+        <defs>
+          <marker id="ar2" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" class="s-fillm"/></marker>
+        </defs>
+        <line x1="24" y1="66" x2="500" y2="66" class="s-mut" stroke-width="2" stroke="var(--hair)" marker-end="url(#ar2)"/>
+        <rect x="18" y="34" width="110" height="64" rx="8" class="s-fillsoft" stroke="var(--accent)"/>
+        <text x="30" y="56" class="t mono acc" style="font-size:10.5px">1950s–70s</text>
+        <text x="30" y="76" class="t" style="font-size:12px">可编程</text>
+        <text x="30" y="90" class="t mut" style="font-size:10px">换掉「手」</text>
+        <rect x="140" y="34" width="110" height="64" rx="8" class="s-fillsoft" stroke="var(--accent)"/>
+        <text x="152" y="56" class="t mono acc" style="font-size:10.5px">1980s–90s</text>
+        <text x="152" y="76" class="t" style="font-size:12px">移动与感知</text>
+        <text x="152" y="90" class="t mut" style="font-size:10px">加上「眼」</text>
+        <rect x="262" y="34" width="110" height="64" rx="8" class="s-filltsoft" stroke="var(--teal)"/>
+        <text x="274" y="56" class="t mono teal" style="font-size:10.5px">2010s</text>
+        <text x="274" y="76" class="t" style="font-size:12px">学习进控制</text>
+        <text x="274" y="90" class="t mut" style="font-size:10px">换掉「写规则」</text>
+        <rect x="384" y="34" width="118" height="64" rx="8" class="s-filltsoft" stroke="var(--teal)"/>
+        <text x="396" y="56" class="t mono teal" style="font-size:10.5px">2023–</text>
+        <text x="396" y="76" class="t" style="font-size:12px">基础模型</text>
+        <text x="396" y="90" class="t mut" style="font-size:10px">换掉「智能」</text>
+        <text x="18" y="132" class="t mut" style="font-size:11px">每一段都不是推翻上一段:机械臂还在,只是外面多了一层会看、会学、会想的软件</text>
+      </svg>
+      <figcaption><span class="figtag">图 1 · 原创重绘</span> &nbsp;四次跃迁对应四个新的能力层;旧的层没有消失,而是变成了新层的「地基」。</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>时期</th><th>代表里程碑</th><th>这一跃迁换掉了什么</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>1950s–1970s</strong><br>可编程机械臂</td>
+            <td>1954 Unimate 专利;1961 通用汽车产线第一次用上机器人;1966 SRI 的 Shakey(会感知与规划的移动机器人);1973 KUKA Famulus 六轴;1979 SCARA</td>
+            <td>把人的手臂动作录成可重复的程序。机器人第一次能「按剧本干活」,但不看世界。</td>
+          </tr>
+          <tr>
+            <td><strong>1980s–1990s</strong><br>工业化与移动</td>
+            <td>1980s 焊接/喷涂产线普及;1996 本田 P2、2000 ASIMO 双足行走;1997 火星车 Sojourner;2002 Roomba 量产;2004–2007 DARPA 无人车挑战赛</td>
+            <td>机器人离开围栏:要自己看路、自己定位。SLAM、路径规划从论文走进产品。</td>
+          </tr>
+          <tr>
+            <td><strong>2007–2016</strong><br>开源与深度学习</td>
+            <td>2007 ROS 发布(Willow Garage);2012 Baxter 协作机械臂、AlexNet 之后视觉进入深度学习时代;2013 DARPA 机器人挑战赛(Atlas 雏形);2015–2016 波士顿动力 Spot、Atlas</td>
+            <td>开源把造机器人的门槛拉平;「写规则」开始被「喂数据」取代。</td>
+          </tr>
+          <tr>
+            <td><strong>2017–2022</strong><br>强化学习 + Sim2Real</td>
+            <td>2017 前后深度 RL 进入机械臂与四足;2019 起 ANYmal、Unitree 等用 RL 训练足式行走;2021 特斯拉宣布 Optimus;2022 谷歌 RT-1 把视觉-语言-动作合成一个模型</td>
+            <td>策略从仿真里训出来再搬到真机;操作开始用「大模型 + 数据」而不是手写逻辑。</td>
+          </tr>
+          <tr>
+            <td><strong>2023–2024</strong><br>大模型进机器人</td>
+            <td>2023 RT-2、PaLM-E、Open X-Embodiment 数据集、Mobile ALOHA(低成本遥操作);2024 NVIDIA Isaac GR00T、OpenVLA、Physical Intelligence 的 π0、Figure 02、Unitree G1</td>
+            <td>语言与视觉的预训练能力直接变成动作策略;「机器人基础模型」成为新赛道。</td>
+          </tr>
+          <tr>
+            <td><strong>2025–至今</strong><br>具身智能落地</td>
+            <td>2025 Gemini Robotics、Isaac GR00T N1、π0.5、Figure 03 等陆续发布;2026 人形机器人与 VLA 进入工厂与服务场景的规模试点,数据(遥操作、仿真、视频)成为竞争核心</td>
+            <td>焦点从「能不能做出来」转向:数据从哪来、怎么稳定量产、怎么保证安全。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:14px;color:var(--muted)">年份按公开发表/发布的时间整理,细节以原始论文、官网与厂商公告为准。2025 年之后仍在高速变化,看到任何「最新」的说法,回到原始出处核对一次再信。</p>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span>现在的主流技术版图:每层现在用什么</h2>
+    <p>把首页与<a href="framework.html">全景框架</a>里那张五层闭环再拿出来,这一张表填的是<strong>每一层今天的默认答案</strong>。「主流」指已经稳定进入产品、开源库或教材的东西;「前沿」指明确定义了方向、但还没完全收敛的东西。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>层 / 领域</th><th>当前主流</th><th>一句话判断</th></tr></thead>
+        <tbody>
+          <tr><td><strong>执行器与硬件</strong></td><td>准直驱电机(四足/人形关节)、无框力矩电机、谐波减速器、行星减速器、灵巧手(欠驱动/多指)、力/力矩传感器、IMU、编码器</td><td>路线已经收敛;比拼的是成本、可靠性与寿命,不是概念。</td></tr>
+          <tr><td><strong>控制(模型路线)</strong></td><td>PID + 重力补偿、阻抗/导纳控制、LQR / MPC、全身控制 WBC、双足 ZMP 与步态状态机</td><td>量产机器人底层控制的默认答案;也是所有学习型策略的最后一道兜底。</td></tr>
+          <tr><td><strong>学习(策略路线)</strong></td><td>PPO + 域随机化(足式步态已是生产手段)、模仿学习(BC / ACT / Diffusion Policy)、VLA(OpenVLA、π 系列、Gemini Robotics、GR00T 系列)</td><td>足式 RL 已经落地;操作与 VLA 迭代极快,离「通用可靠」还有距离。</td></tr>
+          <tr><td><strong>世界模型</strong></td><td>隐空间动力学(Dreamer、TD-MPC2)、视频生成式世界模型、用机器人视频做预训练</td><td>前沿;目前主要当训练场与预测器,不替代底层控制(第 9 课)。</td></tr>
+          <tr><td><strong>仿真与数据</strong></td><td>MuJoCo、Isaac Lab / Isaac Sim、Gazebo、Genesis;Open X-Embodiment、DROID 等公开数据集;遥操作与合成数据</td><td>「仿真训策略」是标准流程;真实数据稀缺是当前最大的瓶颈。</td></tr>
+          <tr><td><strong>感知与定位</strong></td><td>激光 SLAM、视觉 SLAM、多传感器融合(EKF / 因子图)、3D 视觉(RGB-D、点云、占据栅格)、VLM 做语义理解</td><td>成熟且工程化;难点在动态环境、光照变化与长期稳定性。</td></tr>
+          <tr><td><strong>系统与算力</strong></td><td>ROS 2(DDS)、实时总线 EtherCAT / CAN-FD、边缘计算(Jetson Orin 级)、云端训练</td><td>ROS 2 是行业默认中间件;高频力矩环通常绕开 ROS 直连电机(第 10 课)。</td></tr>
+          <tr><td><strong>落地形态</strong></td><td>工业机械臂(最成熟)、AMR/AGV(仓储物流)、协作机器人、四足(巡检/特种)、人形(工厂试点)、清洁与配送服务机器人</td><td>工业场景先赚到钱;人形在试点,量产与可靠性仍待验证。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span>专业名词表:按层查,不按字母背</h2>
+    <p>每个名词只给一句话,并标上它属于哪一课。看不懂的词先看「对应课」那一课的图,比查百科快。</p>
+
+    <h3 style="font-family:'Noto Serif SC',serif; font-size:1.05rem; margin:26px 0 10px">A · 数学与运动学</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>名词</th><th>一句话</th><th>对应课</th></tr></thead>
+        <tbody>
+          <tr><td>位姿 Pose</td><td>位置(3 个平移)+ 姿态(3 个转动),共 6 个自由度</td><td><a href="lessons/lesson-01.html">第 1 课</a></td></tr>
+          <tr><td>齐次变换</td><td>把旋转和平移合成一个 4×4 矩阵,一次乘法换坐标系</td><td><a href="lessons/lesson-01.html">第 1 课</a></td></tr>
+          <tr><td>四元数</td><td>用 4 个数表示旋转,避开万向节锁;注意 q 与 −q 是同一个旋转</td><td><a href="lessons/lesson-01.html">第 1 课</a></td></tr>
+          <tr><td>DH 参数</td><td>用 4 个参数描述相邻两连杆关系的一套约定</td><td><a href="lessons/lesson-02.html">第 2 课</a></td></tr>
+          <tr><td>正运动学 FK</td><td>知道关节角,算出末端在哪</td><td><a href="lessons/lesson-02.html">第 2 课</a></td></tr>
+          <tr><td>逆运动学 IK</td><td>知道末端要去哪,反推关节角——可能无解、多解或不稳</td><td><a href="lessons/lesson-02.html">第 2 课</a></td></tr>
+          <tr><td>雅可比 Jacobian</td><td>关节速度 → 末端速度的线性映射;它也决定力怎么传</td><td><a href="lessons/lesson-02.html">第 2 课</a></td></tr>
+          <tr><td>奇异位形 Singularity</td><td>某个方向上再使劲也动不了的位形,雅可比在这里降秩</td><td><a href="lessons/lesson-02.html">第 2 课</a></td></tr>
+          <tr><td>自由度 DoF</td><td>能独立运动的方向数;四足整机 = 6 个浮动基座 + 12 个关节</td><td><a href="lessons/lesson-01.html">第 1 课</a></td></tr>
+          <tr><td>手眼标定</td><td>求相机与机械手/底座之间外参的过程</td><td><a href="lessons/lesson-01.html">第 1 课</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-family:'Noto Serif SC',serif; font-size:1.05rem; margin:26px 0 10px">B · 动力学与控制</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>名词</th><th>一句话</th><th>对应课</th></tr></thead>
+        <tbody>
+          <tr><td>拉格朗日方程</td><td>从动能与势能推出 M(q)q̈ + C(q,q̇)q̇ + g(q) = τ</td><td><a href="lessons/lesson-03.html">第 3 课</a></td></tr>
+          <tr><td>质量矩阵 M(q)</td><td>「惯性的形状」,对称正定,且随位形变化</td><td><a href="lessons/lesson-03.html">第 3 课</a></td></tr>
+          <tr><td>科氏力 / 离心力</td><td>速度产生的耦合项:快速画圈时「不自觉地绷紧」的那部分力</td><td><a href="lessons/lesson-03.html">第 3 课</a></td></tr>
+          <tr><td>浮动基座 Floating base</td><td>身体本身没被固定,6 个自由度只能靠「站在地面上」间接控制</td><td><a href="lessons/lesson-03.html">第 3 课</a></td></tr>
+          <tr><td>摩擦锥 Friction cone</td><td>接触力的大小与方向受摩擦系数限制的可行域;出了锥就打滑</td><td><a href="lessons/lesson-03.html">第 3 课</a></td></tr>
+          <tr><td>PID</td><td>比例-积分-微分反馈:u = Kp·e + Ki·∫e + Kd·ė</td><td><a href="lessons/lesson-04.html">第 4 课</a></td></tr>
+          <tr><td>LQR</td><td>线性二次调节器:在代价函数下解出最优反馈增益 K</td><td><a href="lessons/lesson-04.html">第 4 课</a></td></tr>
+          <tr><td>MPC</td><td>模型预测控制:每个周期解一个有限时域优化,滚动执行</td><td><a href="lessons/lesson-04.html">第 4 课</a></td></tr>
+          <tr><td>阻抗 / 导纳控制</td><td>不命令位置,命令「弹簧-阻尼」的关系;阻抗控位置,导纳控力</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+          <tr><td>全身控制 WBC</td><td>把「保持平衡 + 跟踪手/脚目标 + 不超力矩」写成一个优化问题一起解</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+          <tr><td>ZMP 零力矩点</td><td>地面反力的等效作用点;落在支撑多边形内才不倾倒</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+          <tr><td>支撑多边形</td><td>着地脚围成的区域,稳定性的几何判据</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+          <tr><td>步态 / 占空比</td><td>各腿的相位表;一条腿在一个周期里着地的时间占比</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-family:'Noto Serif SC',serif; font-size:1.05rem; margin:26px 0 10px">C · 感知与定位</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>名词</th><th>一句话</th><th>对应课</th></tr></thead>
+        <tbody>
+          <tr><td>里程计 Odometry</td><td>靠轮速 / IMU / 足端估计自己走了多少;积分必然飘</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>IMU</td><td>加速度计 + 陀螺仪(+ 磁力计);测瞬时量,位置要靠积分</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>卡尔曼滤波</td><td>用「预测 + 观测」两件都不准的东西互相纠正;EKF 是非线性版本</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>激光 SLAM</td><td>用激光雷达建图并定位,代表实现 Cartographer、LOAM 系列</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>视觉 SLAM</td><td>用相机建图并定位,代表实现 ORB-SLAM 系列</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>回环检测 / 重定位</td><td>认出「来过这里」并消掉累计误差;丢了以后重新找回自己</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>配准 ICP</td><td>把两组点云对齐到位姿一致的迭代算法</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>点云 / RGB-D</td><td>三维点的集合;同时带颜色和深度图的图像</td><td><a href="lessons/lesson-07.html">第 7 课</a></td></tr>
+          <tr><td>TF 坐标树</td><td>ROS 里管理所有坐标系之间变换的树</td><td><a href="lessons/lesson-10.html">第 10 课</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-family:'Noto Serif SC',serif; font-size:1.05rem; margin:26px 0 10px">D · 学习与智能</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>名词</th><th>一句话</th><th>对应课</th></tr></thead>
+        <tbody>
+          <tr><td>强化学习 RL</td><td>智能体在环境里试错,最大化累计奖励</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>MDP</td><td>状态、动作、转移、奖励、折扣五元组;RL 的标准提法</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>策略 π(a|s)</td><td>从观测到动作的概率分布;训练完就是那个策略网络</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>奖励设计 Reward shaping</td><td>写奖励函数的艺术;大部分 RL 项目的成败在这里</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>域随机化</td><td>训练时随机化物理参数、纹理、延迟,学出不吃参数的策略</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>Sim2Real</td><td>把仿真里训出的策略迁移到真机;差距来自模型误差与延迟</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>模仿学习 / 行为克隆</td><td>用人类示教数据监督学习「看到什么 → 出什么动作」</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+          <tr><td>遥操作 Teleoperation</td><td>人用遥控器 / 动捕带机器人干活,同时采集数据</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+          <tr><td>ACT / Diffusion Policy</td><td>基于 Transformer / 扩散模型的模仿学习方法</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+          <tr><td>VLA</td><td>Vision-Language-Action:视觉 + 语言指令直接出动作</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+          <tr><td>世界模型 World model</td><td>用数据学出来的「做出这个动作,下一刻会怎样」的预测器</td><td><a href="lessons/lesson-09.html">第 9 课</a></td></tr>
+          <tr><td>隐空间动力学</td><td>把高维观测压成隐向量之后再做预测</td><td><a href="lessons/lesson-09.html">第 9 课</a></td></tr>
+          <tr><td>机器人基础模型</td><td>在大规模跨机器人数据上预训练、可迁移微调的动作模型</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-family:'Noto Serif SC',serif; font-size:1.05rem; margin:26px 0 10px">E · 硬件与工程</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>名词</th><th>一句话</th><th>对应课</th></tr></thead>
+        <tbody>
+          <tr><td>谐波减速器</td><td>高减速比、间隙小,高精度关节的常用选择</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+          <tr><td>行星减速器</td><td>效率高、成本低,常用于准直驱与轻量关节</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+          <tr><td>无框力矩电机</td><td>只有定子和转子,直接嵌进关节,便于紧凑设计</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+          <tr><td>准直驱 QDD</td><td>低减速比 + 大力矩电机,力矩透明,适合动态运动(四足常用)</td><td><a href="lessons/lesson-05.html">第 5 课</a></td></tr>
+          <tr><td>编码器</td><td>测关节角度与速度的传感器(增量式 / 绝对式)</td><td><a href="lessons/lesson-03.html">第 3 课</a></td></tr>
+          <tr><td>力矩传感器</td><td>直接测关节 / 末端力;低成本方案用电流估算</td><td><a href="lessons/lesson-04.html">第 4 课</a></td></tr>
+          <tr><td>灵巧手 Dexterous hand</td><td>多指、多自由度的机械手;常为欠驱动</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+          <tr><td>EtherCAT / CAN-FD</td><td>实时控制总线;关节伺服常用</td><td><a href="lessons/lesson-10.html">第 10 课</a></td></tr>
+          <tr><td>ROS 2</td><td>机器人的「接线层」:节点、话题、tf2、rviz、rosbag</td><td><a href="lessons/lesson-10.html">第 10 课</a></td></tr>
+          <tr><td>MuJoCo / Isaac Sim</td><td>物理仿真平台;前者轻快、适合验证,后者 GPU 并行、适合大规模训练</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>数字孪生 Digital twin</td><td>与真实系统同步的虚拟副本,用于调试与预测</td><td><a href="lessons/lesson-06.html">第 6 课</a></td></tr>
+          <tr><td>具身智能 Embodied AI</td><td>把大模型放进物理身体,在真实世界感知与行动的总称</td><td><a href="lessons/lesson-08.html">第 8 课</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">04</span>怎么判断一个「新词」值不值得学</h2>
+    <ul>
+      <li><strong>先安回层里。</strong>听到一个新词,先问「它属于感知、估计、规划、控制还是执行」(见 <a href="framework.html">全景框架</a>)。层一确定,输入输出和坑就都跟着来了。</li>
+      <li><strong>看三样东西判断它是不是主流:</strong>有没有能跑的开源实现?有没有量产产品在用?有没有写进教材和岗位要求?三样占两样,就值得花时间。</li>
+      <li><strong>模型控制和学习不是替代关系。</strong>看六十年历史:每一层新工具都叠在旧层之上。人形机器人今天也是「上层大模型 + 下层 MPC / PD + 硬件限幅」的三明治,缺一层都站不住。</li>
+    </ul>
+    <div class="hook teal">
+      <span class="k">一句提醒</span>
+      <p>这份时间线是<strong>讲义</strong>,不是百科:只保留了对理解今天有影响的节点。看到具体年份、参数、榜单时,以原始论文与官网为准——机器人行业的新消息,半年就能换一轮。</p>
+    </div>
+  </section>
+
+  <footer>
+    <p class="src">星星人 · 讲机器人　|　技术演变 · 名词表</p>
+    <p>本页为个人学习讲义,时间线与名词定义按公开资料整理,插图原创重绘。&nbsp;<a href="lessons/lesson-01.html">从第 1 课开始 →</a>　<a href="framework.html">全景框架</a></p>
+  </footer>
+</div>
+
+<script src="assets/anim-toggle.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

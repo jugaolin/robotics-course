@@ -15,6 +15,7 @@ https://jugaolin.github.io/robotics-course/
 | `index.html` | 课程首页：技术栈全景、三条学习路线、进度 |
 | `framework.html` | 全景框架：感知 → 状态估计 → 规划 → 控制 → 执行，学习贯穿 |
 | `syllabus.html` | 课程表：10 课的目标、前置、产出与时长 |
+| `evolution.html` | 技术演变与名词表：六段时间线、主流技术版图、按层分类的术语表 |
 | `lessons/index.html` | 课程目录（自动显示完成状态） |
 | `lessons/lesson-01.html` | 坐标与位姿：为什么机器人第一件事是学「变换」 |
 | `lessons/lesson-02.html` | 运动学：正解、逆解、雅可比、奇异 |
