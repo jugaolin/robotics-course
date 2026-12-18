@@ -2,7 +2,7 @@
 
 > 一套从零基础出发的机器人课程：把「一台机器怎么知道自己在哪、怎么动、怎么不摔倒」讲清楚，配 3 个可拖动、可调参的网页实验台。
 
-在线阅读（启用 GitHub Pages 后）：
+在线阅读：
 
 ```
 https://jugaolin.github.io/robotics-course/
@@ -12,7 +12,7 @@ https://jugaolin.github.io/robotics-course/
 
 | 页面 | 说明 |
 |---|---|
-| `index.html` | 课程首页：技术栈全景、三条学习路线、进度 |
+| `index.html` | 课程首页：技术栈全景、四条入口路径、十课目录、进度 |
 | `framework.html` | 全景框架：感知 → 状态估计 → 规划 → 控制 → 执行，学习贯穿 |
 | `syllabus.html` | 课程表：10 课的目标、前置、产出与时长 |
 | `evolution.html` | 技术演变与名词表：六段时间线、主流技术版图、按层分类的术语表 |
@@ -47,4 +47,10 @@ python3 -m http.server 8000
 
 ## 关于内容
 
-讲解为个人理解后重新组织，插图按概念原创重绘；仓库里出现的开源项目名称与链接均为公开信息，仅作延伸阅读索引，不含任何第三方教材原文或图片。
+讲解为个人理解后重新组织，插图按概念原创重绘；仓库中出现的开源项目名称与链接均为公开信息，仅作延伸阅读索引，不含任何第三方教材原文或图片。
+
+## 协作与 AI 手册
+
+- 人类协作流程：[CONTRIBUTING.md](CONTRIBUTING.md)(权限、分支、提交规范、冲突处理、提交前检查)
+- 给同事与 AI 的项目手册 / 记忆：[AGENTS.md](AGENTS.md)(项目结构、内容红线、页面模板、DOM 契约、验证命令、新课 Checklist)
+- Claude Code 读 [CLAUDE.md](CLAUDE.md)(自动引用 `AGENTS.md`),GitHub Copilot 读 `.github/copilot-instructions.md`。
